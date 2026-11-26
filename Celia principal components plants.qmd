@@ -111,7 +111,7 @@ colnames(traits) <- c("LA", "LDMC", "SLA", "Height", "SM")
   traits_log <- traits[, c("LA_log", "LDMC", "SLA_log", "Height_log", "SM_log")]
 ```
 
-After obtaining the transformed numeral values, PCA for plant traits can be performed:
+After obtaining the transformed numerical values, PCA for plant traits can be performed:
 
 ```{r}
 pca_traits <- prcomp(traits_log, center = TRUE, scale. = TRUE)
