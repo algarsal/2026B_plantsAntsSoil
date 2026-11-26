@@ -15,6 +15,8 @@ PCI \> PCII \> PCIII \> PCIV...
 
 It is important to notice that linear combination for PCI is never correlated to linear combination for PCII, since both PCI and PCII are perpendicular to each other.
 
+The objective of a PCA is to explain the data with less variables than those in the original data.
+
 #### Plant Species (*plant_species* spreadsheet)
 
 - Columns: 132 dimensions (plant species)
@@ -40,16 +42,80 @@ library(here)   #here indicates R that the file is in the working directory
 
 plant_species <- read_xlsx(here("raw_data.xlsx"), sheet = "plant_species", skip = 1)
 plant_traits  <- read_xlsx(here("raw_data.xlsx"), sheet = "plant_traits", skip = 1)
+
+
+# Installing tydiverse, which will be useful for manipulating data
+
+# install.packages(c("dplyr", "tydir", "ggplot2", "tibble"), dependencies = TRUE)
+library('tidyr')
+library('dplyr')
+library('ggplot2')
+library('tibble')
+
+# Installing vegan, which allows Hellinger transformation, used for ordering data
+
+# install.packages("vegan")
+library('vegan')
 ```
 
 ### PCA for Plant Species
 
+Before the analysis, it is needed to transform some values, since PCA only admits numeral values:
+
 ```{r}
-1 + 1
+species <- plant_species %>%
+  column_to_rownames(var = 'Plot')
+
+# with the function column_to_rownames, variables from the first column will be not considered as variables, but as names for each row.
 ```
 
-You can add options to executable code like this
+We can see that most part of cells have a value of 0, since most part of the plants are only found in one or two plots. That means that if we make an analysis with this raw data, two plots that are actually different from each other would be considered similar just because both of them have a lot of 0 values.
 
-The `echo: false` option disables the printing of code (only output is displayed).
+That is why I am going to use the Hellinger transformation, which divides each number between the sum in the whole plot, and then it calculates the square value.
+
+```{r}
+species_hell <- decostand(species, method='hellinger')
+```
+
+Now PC for plant species can be calculated, using the function "prcomp".
+
+```{r}
+pca_species <- prcomp(species_hell, center = TRUE, scale. = FALSE)
+summary(pca_species)
+
+# scale. = FALSE, since all the values have already been standarized by the Hellinger method
+```
 
 ### PCA for Plant Traits
+
+Before the analysis, it is needed to transform some values, since PCA only admits numeral values:
+
+```{r}
+traits <- plant_traits %>%
+  column_to_rownames(var = 'Species')
+```
+
+Data must be transformed to suit the analysis. Logarithms are used to make data symmetrical. Only LMCD is already a symmetrical variable, since it has homogeneous values thought all the data frame, while the other variables have huge values for some plants, and very little values for other plants. That makes data asymmetrical, so we have to apply logarithmic transformation.
+
+A new data frame, called " traits_log" is going to be created, containing all the transformed values.
+
+```{r}
+
+colnames(traits) <- c("LA", "LDMC", "SLA", "Height", "SM")
+
+  traits$LA_log     <- log10(traits$LA)
+  traits$SLA_log    <-  log10(traits$SLA)
+  traits$Height_log <- log10(traits$Height)
+  traits$SM_log     <-  log10(traits$SM)
+  
+  traits_log <- traits[, c("LA_log", "LDMC", "SLA_log", "Height_log", "SM_log")]
+```
+
+After obtaining the transformed numeral values, PCA for plant traits can be performed:
+
+```{r}
+pca_traits <- prcomp(traits_log, center = TRUE, scale. = TRUE)
+summary(pca_traits)
+
+# in this case, 'scale. = TRUE' is written, since all variables have different units, so we need standarization.
+```
