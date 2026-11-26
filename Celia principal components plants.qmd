@@ -13,7 +13,7 @@ A Principal Component (PC) is a variable that is created by linear combination o
 
 PCI \> PCII \> PCIII \> PCIV...
 
-It is important to notice that linear combination for PCI is never correlated to linear combination for PCII, since both PCI and PCII are perpendicular to one another.
+It is important to notice that linear combination for PCI is never correlated to linear combination for PCII, since both PCI and PCII are perpendicular to each other.
 
 #### Plant Species (*plant_species* spreadsheet)
 
@@ -25,11 +25,24 @@ It is important to notice that linear combination for PCI is never correlated to
 
 - Columns: 5 dimensions (plant traits: LA, LMDC, SLA, H, SM)
 
-- Rows: 50 individuals (plant species). Please, notice that, although 132 species where surveyed, only traits for the most important ones (50) were measured.
+- Rows: 50 individuals (plant species). Notice that, although 132 species where surveyed, only traits for the most important ones (50) were measured.
+
+  ### Importing Data
+
+```{r}
+# install.packages('readxl')
+# install.packages('here')
+
+library(readxl) #readxl contains the function read.xlsx
+library(here)   #here indicates R that the file is in the working directory
+
+# Create two data frames: One for the plant species and other for the plant traits. The argument "skip" is used to avoid the header on each spreadsheet.
+
+plant_species <- read_xlsx(here("raw_data.xlsx"), sheet = "plant_species", skip = 1)
+plant_traits  <- read_xlsx(here("raw_data.xlsx"), sheet = "plant_traits", skip = 1)
+```
 
 ### PCA for Plant Species
-
-When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
 
 ```{r}
 1 + 1
@@ -39,4 +52,4 @@ You can add options to executable code like this
 
 The `echo: false` option disables the printing of code (only output is displayed).
 
-### PCA for Plant Traits 
+### PCA for Plant Traits
