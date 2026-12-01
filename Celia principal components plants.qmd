@@ -66,15 +66,15 @@ Before the analysis, it is needed to transform some values, since PCA only admit
 species <- plant_species %>%
   column_to_rownames(var = 'Plot')
 
-# with the function column_to_rownames, variables from the first column will be not considered as variables, but as names for each row.
+# with the function column_to_rownames, variables from the first column will not be considered as variables, but as names for each row.
 ```
 
 We can see that most part of cells have a value of 0, since most part of the plants are only found in one or two plots. That means that if we make an analysis with this raw data, two plots that are actually different from each other would be considered similar just because both of them have a lot of 0 values.
 
-That is why I am going to use the Hellinger transformation, which divides each number between the sum in the whole plot, and then it calculates the square value.
+That is why I am going to use the Hellinger transformation, which divides each number between the sum in the whole plot, and then it calculates the square value. That how data are normalized.
 
 ```{r}
-species_hell <- decostand(species, method='hellinger')
+species_hell <- decostand(species, method = 'hellinger')
 ```
 
 Now PC for plant species can be calculated, using the function "prcomp".
@@ -83,8 +83,24 @@ Now PC for plant species can be calculated, using the function "prcomp".
 pca_species <- prcomp(species_hell, center = TRUE, scale. = FALSE)
 summary(pca_species)
 
-# scale. = FALSE, since all the values have already been standarized by the Hellinger method
+# "scale. = FALSE", since all the values have already been standarized by the Hellinger method
+
+
 ```
+
+"Summary()" is used to get a summary of PCA, so we can see the standard deviation and the proportion of variance for each component. Standard deviations are stored in "sdev".
+
+```{r}
+pca_species$sdev
+```
+
+Finally, total variance can be calculated:
+
+```{r}
+sum((pca_species$sdev)^2)
+```
+
+In this case, we see that the total variance is 13, which is equal to the number of standardised variables (13 variables). This is because for standardised data, the variance of each standardised variable is 1. The total variance is equal to the sum of the variances of the individual variables, and since the variance of each standardised variable is 1, the total variance should be equal to the number of variables (13 here).
 
 ### PCA for Plant Traits
 
@@ -93,6 +109,8 @@ Before the analysis, it is needed to transform some values, since PCA only admit
 ```{r}
 traits <- plant_traits %>%
   column_to_rownames(var = 'Species')
+
+#we do the same as for "plant species".
 ```
 
 Data must be transformed to suit the analysis. Logarithms are used to make data symmetrical. Only LMCD is already a symmetrical variable, since it has homogeneous values thought all the data frame, while the other variables have huge values for some plants, and very little values for other plants. That makes data asymmetrical, so we have to apply logarithmic transformation.
@@ -101,12 +119,18 @@ A new data frame, called " traits_log" is going to be created, containing all th
 
 ```{r}
 
-colnames(traits) <- c("LA", "LDMC", "SLA", "Height", "SM")
+# Column names from the data frame are indicated here:
+
+colnames(traits) <- c("LA", "LDMC", "SLA", "Height", "SM") 
+
 
   traits$LA_log     <- log10(traits$LA)
   traits$SLA_log    <-  log10(traits$SLA)
   traits$Height_log <- log10(traits$Height)
   traits$SM_log     <-  log10(traits$SM)
+  
+  
+  # A new data frame with the transformed values is created:
   
   traits_log <- traits[, c("LA_log", "LDMC", "SLA_log", "Height_log", "SM_log")]
 ```
@@ -118,4 +142,12 @@ pca_traits <- prcomp(traits_log, center = TRUE, scale. = TRUE)
 summary(pca_traits)
 
 # in this case, 'scale. = TRUE' is written, since all variables have different units, so we need standarization.
+```
+
+```{r}
+pca_traits$sdev
+```
+
+```{r}
+sum((pca_traits$sdev)^2)
 ```
