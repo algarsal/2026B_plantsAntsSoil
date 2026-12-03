@@ -1,27 +1,32 @@
 ---
-title: "Celia Discrimant"
+title: "Discriminant Analysis"
 author: "Celia"
 format: html
 editor: visual
 ---
 
-## Quarto
+### Linear Discriminant Analysis (LDA)
 
-Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
+With this analysis, we are going to find the linear combinations of the original variables that gives the best possible separation between groups.
 
-## Running Code
+From our data, we can perform the following clasifications
 
-When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
+#### 1. Type of Ecosite (Deeply or Rocky) according to its Environmental Variables
 
-```{r}
-1 + 1
-```
+With *environmental_var*
 
-You can add options to executable code like this
+#### 2. Types of ants species according to their traits
 
-```{r}
-#| echo: false
-2 * 2
-```
+With *ant_traits*
 
-The `echo: false` option disables the printing of code (only output is displayed).
+#### 3. Types of plants species according to their traits
+
+With *plant_traits*
+
+#### 4. Types of ecosites according to the ant species they contain
+
+With *ant_species*
+
+#### 5. Types of ecosites according the plant species they contain
+
+With *plant_species*
