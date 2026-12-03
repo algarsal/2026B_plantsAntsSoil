@@ -1,19 +1,30 @@
 ---
 title: "Discriminant Analysis"
-author: "Celia"
+author: "Celia, Success, Eleni and Mabelle"
 format: html
 editor: visual
 ---
 
 ### Linear Discriminant Analysis (LDA)
 
-With this analysis, we are going to find the linear combinations of the original variables that gives the best possible separation between groups.
+With this analysis, we are going to find the linear combinations of the original variables that gives the best possible separation between groups. The function for calculating this type of analysis is "lda()", found in the package "MASS".
 
-From our data, we can perform the following clasifications
+```{r}
+# install.packages('MASS')
+library('MASS')
+```
 
-#### 1. Type of Ecosite (Deeply or Rocky) according to its Environmental Variables
+From our data, we can perform the following classifications.
+
+#### 1. Type of Ecosite (Deeply or Rocky) according to its environmetal variables
 
 With *environmental_var*
+
+##### Importing Data
+
+```{r}
+
+```
 
 #### 2. Types of ants species according to their traits
 
@@ -23,10 +34,6 @@ With *ant_traits*
 
 With *plant_traits*
 
-#### 4. Types of ecosites according to the ant species they contain
+```{r}
 
-With *ant_species*
-
-#### 5. Types of ecosites according the plant species they contain
-
-With *plant_species*
+```
