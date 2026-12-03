@@ -23,11 +23,15 @@ The objective of a PCA is to explain the data with less variables than those in 
 
 - Rows: 21 individuals (plots, in two different ecosites: A and B)
 
+With this data frame, we can see how different are the two ecosites according to the plant species they contain.
+
 #### Plant Traits (*plant_traits* spreadsheet)
 
 - Columns: 5 dimensions (plant traits: LA, LMDC, SLA, H, SM)
 
 - Rows: 50 individuals (plant species). Notice that, although 132 species where surveyed, only traits for the most important ones (50) were measured.
+
+  With this data frame, we can see how different are each plant species according to the traits they have.
 
   ### Importing Data
 
@@ -51,11 +55,6 @@ library('tidyr')
 library('dplyr')
 library('ggplot2')
 library('tibble')
-
-# Installing vegan, which allows Hellinger transformation, used for ordering data
-
-# install.packages("vegan")
-library('vegan')
 ```
 
 ### PCA for Plant Species
@@ -71,10 +70,10 @@ species <- plant_species %>%
 
 We can see that most part of cells have a value of 0, since most part of the plants are only found in one or two plots. That means that if we make an analysis with this raw data, two plots that are actually different from each other would be considered similar just because both of them have a lot of 0 values.
 
-That is why I am going to use the Hellinger transformation, which divides each number between the sum in the whole plot, and then it calculates the square value. That how data are normalized.
+That is why standarization is required, by using "scale".
 
 ```{r}
-species_standarized <- as.data.frame(scale(species[3:23]))
+species_standarized <- as.data.frame(scale(species))
 ```
 
 Now PC for plant species can be calculated, using the function "prcomp".
@@ -108,6 +107,8 @@ A total of 21 Principal Components have been calculated, but not all of them are
 screeplot(pca_species, type = "lines")
 ```
 
+By looking at the scree plot, we can assume that the only significantly relevant PC are the first two ones.
+
 All Principal Components are stored in a dataframe called "rotation", where each column belongs to a PC. The rows indicate the variables each PC is calculated from, being the "loadings" (Z values) the "importance" given to each variable. In fact, all principal components are calculated by multiplying the value of each variable and the value of its loading.
 
 Analyzing the loadings from the PC1 and PC2 is useful for determining which variables are most important for each one.
@@ -122,8 +123,8 @@ pca_species$rotation[,2] # PC2
 A plot of the first two principal components can be made by using variable "x", which is a matrix containing a PC per column.
 
 ```{r}
-plot(pca_species$x[,1],pca_species$x[,2]) # make a scatterplot
-text(pca_species$x[,1],pca_species$x[,2], species$V1, cex = 0.7, pos = 4, col = "red") # add labels
+plot(pca_species$x[,1],pca_species$x[,2], xlab = 'PC1', ylab = 'PC2') # make a scatterplot
+text(pca_species$x[,1],pca_species$x[,2], labels = rownames(species), cex = 0.7, pos = 4, col = "red") # add labels
 ```
 
 ### PCA for Plant Traits
@@ -182,6 +183,8 @@ Again, we can observe than the total variance is 5, because the number of standa
 screeplot(pca_traits, type = "lines")
 ```
 
+By looking at the scree plot, we can assume that the only significantly relevant PC are the first two ones.
+
 ```{r}
 pca_traits$rotation[,1] # PC1
 pca_traits$rotation[,2] # PC2
@@ -190,6 +193,6 @@ pca_traits$rotation[,2] # PC2
 ##### SCATTERPLOT FOR PLANT TRAITS
 
 ```{r}
-plot(pca_traits$x[,1],pca_traits$x[,2]) # make a scatterplot
-text(pca_traits$x[,1],pca_traits$x[,2], traits$V1, cex = 0.7, pos = 4, col = "red") # add labels
+plot(pca_traits$x[,1],pca_traits$x[,2], xlab = 'PC1', ylab = 'PC2') # make a scatterplot
+text(pca_traits$x[,1],pca_traits$x[,2], labels = rownames(traits_log), cex = 0.7, pos = 4, col = "red") # add labels
 ```
