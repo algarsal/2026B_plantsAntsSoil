@@ -34,6 +34,57 @@ With *ant_traits*
 
 With *plant_traits*
 
-```{r}
+##### Importing Data
 
+```{r}
+# install.packages('readxl')
+# install.packages('dplyr')
+# install.packages('here')
+
+library('readxl')
+library('dplyr')
+library('here')
+
+plant_traits  <- read_xlsx(here("raw_data.xlsx"), sheet = "plant_traits", skip = 1)
+plant_species  <- read_xlsx(here("raw_data.xlsx"), sheet = "plant_species", skip = 1)
+env_var  <- read_xlsx(here("raw_data.xlsx"), sheet = "envoronmental_var", skip = 1)
+
+```
+
+##### Assigning a categorical variable
+
+Linear Discriminant Analysis always work with a categorical variable, that is, each plant species should be classified by a this kind of variable. Since we do not have any categorical variable in the original data frame, I am going to classify each species according to the ecosite it is mainly found, according with data in "environmental_var" data frame.
+
+So we are going to calculate de total abundance of each plant in each type of ecosite.
+
+```{r}
+# Calculating total abundance of each plant in the two different ecosites
+
+abund_ecosite <- plant_species%>%
+  left_join(env_var %>% dplyr::select(Plot, Ecosite), by = "Plot") %>%
+  group_by(Ecosite) %>%
+  summarise(across(-Plot, sum))
+
+
+# Then, we assign to each plant species the habitat where it is most common
+
+preference <- sapply(plant_traits$Species, function(sp) {
+  vals <- abund_ecosite[[sp]]
+  abund_ecosite$Ecosite[which.max(vals)]
+})
+```
+
+Once we have classified all 50 plant species according to ecosites, we can perform the LDA. Previously, we must transform the asymmetrical data with logarithms.
+
+```{r}
+plant_traits_log <- plant_traits %>%
+  mutate(
+    log_LA  = log10(`LA (mm2)`),
+    log_SLA = log10(`SLA (mm2/mg)`),
+    log_SM  = log10(`SM (mg)`)
+  )
+
+plant_traits_lda <- lda(preference ~ log_LA + `LDMC (mg/g)` + log_SLA + `Height (cm)` + log_SM, data = plant_traits_log)
+
+print(plant_traits_lda)
 ```
