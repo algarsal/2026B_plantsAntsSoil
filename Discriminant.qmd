@@ -74,7 +74,9 @@ preference <- sapply(plant_traits$Species, function(sp) {
 })
 ```
 
-Once we have classified all 50 plant species according to ecosites, we can perform the LDA. Previously, we must transform the asymmetrical data with logarithms.
+##### LDA Analysis for Plant Traits
+
+Once we have classified all 50 plant species according to ecosites, we can perform the LDA. Previously, we must transform the asymmetrical data with logarithms: it is the same transformation that was done for the PCA (see Principal Component Analysis for Plant Species).
 
 ```{r}
 plant_traits_log <- plant_traits %>%
@@ -87,4 +89,67 @@ plant_traits_log <- plant_traits %>%
 plant_traits_lda <- lda(preference ~ log_LA + `LDMC (mg/g)` + log_SLA + `Height (cm)` + log_SM, data = plant_traits_log)
 
 print(plant_traits_lda)
+```
+
+After perfoming the LDA, we can get the loadings of each discriminant function calculated:
+
+We can see that there only one discriminant function, which is the linear combination of the five variables (LA, LDMC, SLA, Height and SM). The values of these loadings are stored in the element "scaling", created by the function "lda()".
+
+##### Plots
+
+```{r}
+library(ggplot2)
+library(ggrepel)
+
+# SPECIES DISTRIBUTION
+
+p1 <- ggplot(plant_traits_log, aes(x = LD1, fill = preference, color = preference)) 
+  geom_density(alpha = 0.35, linewidth = 0.8) +
+  geom_boxplot(aes(y = -0.08), width = 0.06, alpha = 0.5, outlier.shape = NA, color = "black") +
+  geom_jitter(aes(y = -0.08), height = 0.02, size = 2.2, alpha = 0.85) +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "gray40") +
+  scale_fill_manual(values = c("Deep" = "#2b7bba", "Rocky" = "#d95f02")) +
+  scale_color_manual(values = c("Deep" = "#2b7bba", "Rocky" = "#d95f02")) +
+  labs(
+    title = "Linear Discriminant Analysis (LDA) of Plant Functional Traits",
+    subtitle = "Separation of species according to preferred ecosite (F = 7.90, p = 0.0071)",
+    x = "Linear Discriminant 1 (LD1)",
+    y = "Density",
+    fill = "Preferred Ecosite",
+    color = "Preferred Ecosite"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "top")
+
+print(p1)
+
+# CLASSIFICATION OF LOADINGS IN LD1 (PLANT TRAITS)
+vars_x <- plant_traits_log %>%
+  dplyr::select(log_LA, `LDMC (mg/g)`, log_SLA, `Height (cm)`, log_SM)
+
+loadings_df <- data.frame(
+  Trait = c("Leaf Area (log10 LA)", "LDMC (mg/g)", "Specific Leaf Area (log10 SLA)", "Height (cm)", "Seed Mass (log10 SM)"),
+  Correlation = as.numeric(cor(vars_x, plant_traits_log$LD1))
+)
+
+p2 <- ggplot(loadings_df, aes(x = reorder(Trait, Correlation), y = Correlation, fill = Correlation > 0)) +
+  geom_col(width = 0.65, color = "black", alpha = 0.85) +
+  geom_hline(yintercept = 0, color = "black", linewidth = 0.6) +
+  coord_flip() +
+  scale_fill_manual(
+    values = c("FALSE" = "#2b7bba", "TRUE" = "#d95f02"),
+    labels = c("Associated with Deep", "Associated with Rocky"),
+    name = "Direction"
+  ) +
+  ylim(-1, 1) +
+  labs(
+    title = "Structure Loadings on LD1",
+    subtitle = "Pearson correlation between functional traits and LD1 scores",
+    x = NULL,
+    y = "Correlation with LD1 (r)"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "top")
+
+print(p2)
 ```

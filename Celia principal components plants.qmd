@@ -1,5 +1,5 @@
 ---
-title: "Principal Components Analysis (PCA) for Plants"
+title: "Principal Components Analysis (PCA) for Plants Species"
 author: "Celia"
 format: html
 editor: visual

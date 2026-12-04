@@ -1,5 +1,5 @@
 ---
-title: "Principal component analysis of ant traits"
+title: "Principal Components Analysis (PCA) for Ant Species"
 author: "Mabelle"
 format: html
 editor: visual
@@ -7,8 +7,42 @@ editor: visual
 
 ## Research questions
 
+- Do Deep and Rocky plots differ in the ant species found there?
 - Are the ants’ body measurements related to their diet and behaviour?
 - Do ant species with similar body measurements form distinct groups?
+
+## Principal component analysis of ant species across field plots
+
+We use principal component analysis (PCA) to compare 21 field plots based on the ants found in them. For each of the 23 ant species, the data tell us how many traps in each plot recorded that species.
+
+PCA summarises the differences among plots. The first principal component (PC1) captures the largest pattern of variation in the ant communities. The second (PC2) captures the largest remaining pattern.
+
+On this graph, each point represents one field plot. Plots close together have similar ant communities in the patterns shown by PC1 and PC2. We colour the points by ecosite (Deep or Rocky) to see whether plots of the same type cluster together or overlap.
+
+## Principal component analysis of ant traits
+
+We use principal component analysis (PCA) to compare 23 ant species using three body measurements: Weber’s length, head length and relative leg length.
+
+PCA combines these measurements into new variables called principal components. The first component (PC1) captures the largest differences among the species. The second component (PC2) captures the largest remaining differences.
+
+We plot PC1 and PC2 so we can compare the species on one graph. Each point represents one ant species. Species that appear close together have similar scores on these two components. We color each point by diet and use its shape to show behavior. This lets us see whether species with similar bodies also tend to eat similar foods or behave similarly.
+
+## Import the ant species data
+
+Each row represents one field plot. The first column gives the plot ID, and the next 23 columns each represent one ant species. The numbers tell us how many traps in each plot recorded that species.
+
+```{r}
+#| label: import-ant-species
+
+# Read the ant species sheet and skip the title row.
+ant_species <- readxl::read_excel("raw_data.xlsx", sheet = "ant_species", skip = 1)
+
+# Check the number of rows and columns.
+dim(ant_species)
+
+# Display all field plots.
+print(ant_species, n = Inf)
+```
 
 ## Import the ant trait data
 
@@ -24,3 +58,215 @@ dim(ants)
 # Display all 23 species and their traits.
 print(ants, n = 23)
 ```
+## PCA for ant species across field plots
+
+First, we use each plot ID as a row label. For example, A_1_1 names a field plot. We keep that name so we can identify its point on the graph. The 23 species columns contain the numbers we will analyse.
+
+```{r}
+#| label: prepare-ant-community
+
+# Use the plot IDs as row names in a new table.
+ant_community <- tibble::column_to_rownames(ant_species, var = "PLOT")
+
+# Check the number of plots and species.
+dim(ant_community)
+```
+### Standardise the ant species data
+
+We standardise each species column before running the PCA. This puts all 23 species on a common scale, so species whose trap counts vary more do not automatically have more influence on the graph.
+
+```{r}
+#| label: standardise-ant-community
+
+# Standardise each species across the 21 field plots.
+ant_standardised <- scale(ant_community)
+```
+
+### Calculate the principal components
+
+We use the records for all 23 ant species to summarise how the 21 field plots differ. Later, each plot’s scores on PC1 and PC2 will give its position on the graph.
+
+```{r}
+#| label: calculate-ant-community-pca
+
+# Calculate the PCA using the species counts we already standardised.
+pca_community <- prcomp(ant_standardised, center = TRUE, scale. = FALSE)
+
+# Show how much of the variation among plots each component explains.
+summary(pca_community)
+```
+
+
+The first principal component (PC1) explained 23.8% of the variation in ant communities among the 21 field plots, and PC2 explained 15.9%. Together, these two axes show about 40% of the variation. PC3 explained a further 14.8%, so some differences among plots will be missed when we look only at the first two axes.
+
+### Plot the ant communities by ecosite
+
+Each point represents one field plot. We colour the points by ecosite to see whether Deep and Rocky plots have similar ant communities.
+
+```{r}
+#| label: fig-ant-communities
+#| fig-cap: "Ant communities in the 21 field plots, coloured by ecosite."
+
+# Read the sheet that gives the ecosite for each plot.
+sites <- readxl::read_excel("raw_data.xlsx", sheet = "envoronmental_var", skip = 1)
+
+# Get the coordinates of the plots from the PCA.
+scores <- pca_community$x
+
+# Match each plot ID to its row in the environmental sheet.
+site_row <- match(rownames(scores), sites$Plot)
+ecosite <- sites$Ecosite[site_row]
+
+# Choose a colour for each ecosite.
+site_colours <- c(Deep = "forestgreen", Rocky = "royalblue")
+
+# Draw one point per plot using its PC1 and PC2 coordinates.
+plot(scores[, "PC1"], scores[, "PC2"],
+     col = site_colours[ecosite], pch = 19, asp = 1,
+     xlab = "PC1 (23.8%)", ylab = "PC2 (15.9%)")
+
+# Write each plot ID beside its dot:
+text(scores[, "PC1"], scores[, "PC2"], labels = rownames(scores),
+     pos = 4, cex = 0.7, col = "red")
+
+# Show what the two colours mean.
+legend("topright", legend = names(site_colours),
+       col = site_colours, pch = 19, bty = "n")
+```
+
+The Deep plots clustered together, while the Rocky plots were more spread out. Several Rocky plots overlapped with the Deep plots, although two Rocky plots (B_1_0 and B_1_1) stood apart from the main group. The two ecosites therefore showed some overlap in ant community composition on the first two axes, which together explained 39.7% of the variation.
+
+### Check the variation captured by the PCA
+
+We check how much the plots differ along each principal component. Then we add up the variation across all components.
+
+```{r}
+#| label: check-ant-community-variance
+
+# Show how spread out the plots are along each component.
+pca_community$sdev
+
+# Square each standard deviation to get its variance, then add them up.
+sum(pca_community$sdev^2)
+```
+
+### Scree plot for the ant community PCA
+
+We use a scree plot to see how much variation each principal component explains and how quickly that amount decreases across components.
+
+```{r}
+#| label: fig-ant-community-scree
+#| fig-cap: "Variation explained by each principal component for ant communities."
+
+# Show all components in order, starting with PC1.
+screeplot(pca_community, npcs = length(pca_community$sdev),
+          type = "lines", main = "Scree plot for ant communities")
+```
+
+PC2 and PC3 explained similar amounts of variation (15.9% and 14.8%). Together, the first three components explained 54.5% of the variation in ant communities across the plots.
+
+
+### Which ant species contribute most to PC1 and PC2?
+
+We examine the loading of each ant species on the two axes used in our graph. The farther a loading is from zero, the more weight that species has on that axis.
+
+```{r}
+#| label: ant-community-loadings
+
+# Show each species' loadings on PC1 and PC2, rounded to three decimal places.
+round(pca_community$rotation[, c("PC1", "PC2")], 3)
+```
+
+On PC1, Solenopsis fugax (0.317) and Lasius psammophilus (0.315) had the largest positive loadings, while Messor capitatus (−0.294) had the largest negative loading. On PC2, Messor ibericus, Tapinoma nigerrimum and Temnothorax species 1 shared the largest positive loading (0.425).
+
+
+## PCA for ant traits
+
+We compare the 23 ant species using Weber’s length, head length and relative leg length. These three measurements will determine where each species appears on the graph. Later, we will use diet for the point colours and behaviour for the point shapes.
+
+```{r}
+#| label: prepare-ant-traits
+
+# Use the species names as row labels.
+ant_traits <- tibble::column_to_rownames(ants, var = "SPECIES")
+
+# Select the three body measurements for the PCA.
+ant_body <- ant_traits[, c("WL (mm)", "HL (mm)", "RLL (mm/mm)")]
+
+# Check the number of species and measurements.
+dim(ant_body)
+```
+
+### Calculate the PCA for ant traits
+
+We standardise the three body measurements because Weber’s length and head length are measured in millimetres, while relative leg length is a ratio. This puts all three traits on a common scale before we compare the species.
+
+```{r}
+#| label: calculate-ant-trait-pca
+
+# Standardise the three traits and calculate the principal components.
+pca_traits <- prcomp(ant_body, center = TRUE, scale. = TRUE)
+
+# Show how much of the variation in body measurements each component explains.
+summary(pca_traits)
+```
+
+### Scree plot for ant traits
+
+PC1 explained 75.3% of the variation in body measurements among the ant species, and PC2 explained another 24.2%. Together, they captured 99.5%, leaving only 0.5% for PC3. We use a scree plot to see how much variation each component captures and whether a graph using PC1 and PC2 will show most of the differences in body measurements among species.
+
+```{r}
+#| label: fig-ant-trait-scree
+#| fig-cap: "Variation in ant body measurements explained by each component."
+
+# Add up the variance across all three components.
+sum(pca_traits$sdev^2)
+
+# Draw one point for each component.
+screeplot(pca_traits, type = "lines", main = "Scree plot for ant traits")
+```
+
+### Which body measurements contribute most to PC1 and PC2?
+
+The first two components together explain 99.5% of the variation in ant body measurements. We examine the loadings to see which measurements contribute most to each component.
+
+```{r}
+#| label: ant-trait-loadings
+
+# Show the weight of each body measurement on PC1 and PC2.
+round(pca_traits$rotation[, c("PC1", "PC2")], 3)
+```
+
+Weber’s length and head length had the most weight on PC1, so larger-bodied species tend to appear farther left. Relative leg length had the most weight on PC2, so species with relatively longer legs tend to appear lower.
+
+### Plot the ant species by diet and behaviour
+
+Each point represents one ant species. Its position comes from its three body measurements. We use colour to show diet and shape to show behaviour. This lets us see whether species with similar bodies also share a diet or behaviour.
+
+```{r}
+#| label: fig-ant-traits
+#| fig-cap: "Body measurements of 23 ant species, with colour showing diet and shape showing behaviour."
+
+# Load the package that draws the graph and its legends.
+library(ggplot2)
+
+# Get the position of each species on the PCA graph.
+trait_points <- as.data.frame(pca_traits$x)
+
+# Match each species name to its diet and behaviour in the traits table.
+trait_points$Diet <- ant_traits[rownames(trait_points), "Diet type"]
+trait_points$Behaviour <- ant_traits[rownames(trait_points), "Behaviour"]
+
+# Draw one point per species, using colour for diet and shape for behaviour.
+ggplot(trait_points, aes(x = PC1, y = PC2, colour = Diet, shape = Behaviour)) +
+  geom_point(size = 3) +
+  scale_colour_manual(values = c("Sugar diet" = "royalblue",
+                                 "Seed diet" = "darkorange3",
+                                 "Generalist diet" = "forestgreen")) +
+  scale_shape_manual(values = c("Dominant" = 16, "Subordinate" = 17)) +
+  labs(x = "PC1 (75.3%)", y = "PC2 (24.2%)") +
+  coord_equal() +
+  theme_classic()
+```
+
+The two seed-eating species, Messor capitatus and Messor ibericus, had similar body measurements and were both dominant. Sugar-feeding and generalist species overlapped, as did dominant and subordinate species. Overall, the graph showed no clear separation of species by diet or behavior.
