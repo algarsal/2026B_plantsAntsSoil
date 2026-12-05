@@ -135,9 +135,6 @@ By this plot, we can evaluate the contribution of each principal component to th
 ```{r}
 cor_mat <- sweep(pca_species$rotation, 2, pca_species$sdev, `*`)
 
-# Si quieres limitar a los primeros k componentes (por ejemplo, los 5 primeros):
-# cor_mat <- cor_mat[, 1:min(5, ncol(cor_mat)), drop = FALSE]
-
 df_long <- as.data.frame(cor_mat)
 df_long$variable <- rownames(cor_mat)
 
@@ -148,7 +145,7 @@ df_burbujas <- pivot_longer(
   values_to = "correlacion"
 )
 
-# Mantener el orden original de variables y componentes
+# To maintain original order of variables and PC
 df_burbujas$variable <- factor(
   df_burbujas$variable,
   levels = rev(rownames(cor_mat))
@@ -178,7 +175,7 @@ ggplot(df_burbujas, aes(x = componente, y = variable)) +
   scale_size_continuous(
     range = c(2, 13),
     limits = c(0, 1),
-    name = "|Correlación|"
+    name = "|Correlation|"
   ) +
   scale_color_gradient2(
     low = "#c53030",
@@ -189,9 +186,9 @@ ggplot(df_burbujas, aes(x = componente, y = variable)) +
     name = "Correlación (r)"
   ) +
   labs(
-    title = "Correlación de cada variable con cada componente principal",
-    subtitle = "Tamaño: |r| | Color: signo e intensidad de la correlación",
-    x = "Componente principal",
+    title = "Correlation of each variable with each Principal Component",
+      subtitle = "Size: |r| | Color: symbol and correlation intensity",
+    x = "Principal Component",
     y = NULL
   ) +
   theme_minimal() +
@@ -395,9 +392,6 @@ By looking at the screeplot, we can assume that the only significantly relevant 
 ```{r}
 cor_mat <- sweep(pca_traits$rotation, 2, pca_traits$sdev, `*`)
 
-# Si quieres limitar a los primeros k componentes (por ejemplo, los 5 primeros):
-# cor_mat <- cor_mat[, 1:min(5, ncol(cor_mat)), drop = FALSE]
-
 df_long <- as.data.frame(cor_mat)
 df_long$variable <- rownames(cor_mat)
 
@@ -408,7 +402,6 @@ df_burbujas <- pivot_longer(
   values_to = "correlacion"
 )
 
-# Mantener el orden original de variables y componentes
 df_burbujas$variable <- factor(
   df_burbujas$variable,
   levels = rev(rownames(cor_mat))
@@ -449,9 +442,9 @@ ggplot(df_burbujas, aes(x = componente, y = variable)) +
     name = "Correlación (r)"
   ) +
   labs(
-    title = "Correlación de cada variable con cada componente principal",
-    subtitle = "Tamaño: |r| | Color: signo e intensidad de la correlación",
-    x = "Componente principal",
+    title = "Correlation of each variable with each principal component",
+    subtitle = "Size: |r| | Color: symbol and correlation intensity",
+    x = "Principal Component",
     y = NULL
   ) +
   theme_minimal() +

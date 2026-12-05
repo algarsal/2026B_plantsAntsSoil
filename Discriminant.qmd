@@ -209,8 +209,6 @@ The model correctly classified 5 of the 10 Deep-associated species and 8 of the 
 
 Head length was the measurement most closely related to the discriminant score. However, the Deep and Rocky groups overlapped, and the three body measurements alone were weak predictors of ecosite association in our sample.
 
-
-
 #### 3. Types of plants species according to their traits
 
 With *plant_traits*
@@ -225,10 +223,12 @@ With *plant_traits*
 library('readxl')
 library('dplyr')
 library('here')
+library('ggplot')
+library('ggrepel')
 
 plant_traits  <- read_xlsx(here("raw_data.xlsx"), sheet = "plant_traits", skip = 1)
-plant_species  <- read_xlsx(here("raw_data.xlsx"), sheet = "plant_species", skip = 1)
-env_var  <- read_xlsx(here("raw_data.xlsx"), sheet = "envoronmental_var", skip = 1)
+plant_species <- read_xlsx(here("raw_data.xlsx"), sheet = "plant_species", skip = 1)
+env_var       <- read_xlsx(here("raw_data.xlsx"), sheet = "envoronmental_var", skip = 1)
 
 ```
 
@@ -241,11 +241,10 @@ So we are going to calculate de total abundance of each plant in each type of ec
 ```{r}
 # Calculating total abundance of each plant in the two different ecosites
 
-abund_ecosite <- plant_species%>%
+abund_ecosite <- plant_species %>%
   left_join(env_var %>% dplyr::select(Plot, Ecosite), by = "Plot") %>%
   group_by(Ecosite) %>%
-  summarise(across(-Plot, sum))
-
+  summarise(across(-Plot, sum), .groups = "drop")
 
 # Then, we assign to each plant species the habitat where it is most common
 
@@ -262,31 +261,34 @@ Once we have classified all 50 plant species according to ecosites, we can perfo
 ```{r}
 plant_traits_log <- plant_traits %>%
   mutate(
-    log_LA  = log10(`LA (mm2)`),
-    log_SLA = log10(`SLA (mm2/mg)`),
-    log_SM  = log10(`SM (mg)`)
+    preference = factor(preference),
+    log_LA     = log10(`LA (mm2)`),
+    log_SLA    = log10(`SLA (mm2/mg)`),
+    log_SM     = log10(`SM (mg)`)
   )
 
-plant_traits_lda <- lda(preference ~ log_LA + `LDMC (mg/g)` + log_SLA + `Height (cm)` + log_SM, data = plant_traits_log)
+plant_traits_lda <- lda(
+  preference ~ log_LA + `LDMC (mg/g)` + log_SLA + `Height (cm)` + log_SM,
+  data = plant_traits_log
+)
 
 print(plant_traits_lda)
-```
+plant_traits_lda$scaling
 
-After perfoming the LDA, we can get the loadings of each discriminant function calculated:
+plant_traits_log$LD1 <- predict(plant_traits_lda)$x[, 1]
+```
 
 We can see that there only one discriminant function, which is the linear combination of the five variables (LA, LDMC, SLA, Height and SM). The values of these loadings are stored in the element "scaling", created by the function "lda()".
 
+```{r}
+plant_traits_lda$scaling
+```
+
 ##### Plots
 
-```{r}
-library(ggplot2)
-library(ggrepel)
-
-# SPECIES DISTRIBUTION
-
-p1 <- ggplot(plant_traits_log, aes(x = LD1, fill = preference, color = preference)) 
+```{p1 <- ggplot(plant_traits_log, aes(x = LD1, fill = preference, color = preference)) +}
   geom_density(alpha = 0.35, linewidth = 0.8) +
-  geom_boxplot(aes(y = -0.08), width = 0.06, alpha = 0.5, outlier.shape = NA, color = "black") +
+  geom_boxplot(aes(y = -0.08, group = preference), width = 0.06, alpha = 0.5, outlier.shape = NA, color = "black") +
   geom_jitter(aes(y = -0.08), height = 0.02, size = 2.2, alpha = 0.85) +
   geom_vline(xintercept = 0, linetype = "dashed", color = "gray40") +
   scale_fill_manual(values = c("Deep" = "#2b7bba", "Rocky" = "#d95f02")) +
@@ -304,7 +306,7 @@ p1 <- ggplot(plant_traits_log, aes(x = LD1, fill = preference, color = preferenc
 
 print(p1)
 
-# CLASSIFICATION OF LOADINGS IN LD1 (PLANT TRAITS)
+# Clasificación de correlaciones con LD1
 vars_x <- plant_traits_log %>%
   dplyr::select(log_LA, `LDMC (mg/g)`, log_SLA, `Height (cm)`, log_SM)
 
