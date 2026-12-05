@@ -122,6 +122,190 @@ pca_species$rotation[,1] # PC1
 pca_species$rotation[,2] # PC2
 ```
 
+#### PLOT FOR SHOWING THE CONTRIBUTION OF EACH PRINCIPAL COMPONENT
+```{r}
+cor_mat <- sweep(pca_species$rotation, 2, pca_species$sdev, `*`)
+
+# Si quieres limitar a los primeros k componentes (por ejemplo, los 5 primeros):
+# cor_mat <- cor_mat[, 1:min(5, ncol(cor_mat)), drop = FALSE]
+
+df_long <- as.data.frame(cor_mat)
+df_long$variable <- rownames(cor_mat)
+
+df_burbujas <- pivot_longer(
+  df_long,
+  cols = -variable,
+  names_to = "componente",
+  values_to = "correlacion"
+)
+
+# Mantener el orden original de variables y componentes
+df_burbujas$variable <- factor(
+  df_burbujas$variable,
+  levels = rev(rownames(cor_mat))
+)
+df_burbujas$componente <- factor(
+  df_burbujas$componente,
+  levels = colnames(cor_mat)
+)
+df_burbujas$magnitud <- abs(df_burbujas$correlacion)
+
+df_burbujas <- df_burbujas[df_burbujas$componente %in% levels(df_burbujas$componente)[1:5], ]
+```
+
+
+```{r}
+#| fig-height: 15
+ggplot(df_burbujas, aes(x = componente, y = variable)) +
+  geom_point(
+    aes(size = magnitud, color = correlacion),
+    alpha = 0.9
+  ) +
+  # geom_text(
+  #   aes(label = sprintf("%.2f", correlacion)),
+  #   size = 2.8,
+  #   color = "black",
+  #   vjust = 2.1
+  # ) +
+  scale_size_continuous(
+    range = c(2, 13),
+    limits = c(0, 1),
+    name = "|Correlación|"
+  ) +
+  scale_color_gradient2(
+    low = "#c53030",
+    mid = "#f7fafc",
+    high = "#2b6cb0",
+    midpoint = 0,
+    limits = c(-1, 1),
+    name = "Correlación (r)"
+  ) +
+  labs(
+    title = "Correlación de cada variable con cada componente principal",
+    subtitle = "Tamaño: |r| | Color: signo e intensidad de la correlación",
+    x = "Componente principal",
+    y = NULL
+  ) +
+  theme_minimal() +
+  theme(
+    panel.grid.major = element_line(color = "gray88", linetype = "dashed"),
+    axis.text.x = element_text(face = "bold")
+  )
+```
+
+
+### BIPLOT FOR PLANT SPECIES
+```{r fig-biplot}
+#| fig-cap: PCA Biplot. Samples colored by species. With variable loadings (arrows). For the first principal component (PC1) a density plot helps to see the species separation. 
+#| fig-heigth: 12
+
+### Points data as df -----------
+pca_species_df <- as.data.frame(pca_species$x)
+pca_species_df$Plot <- c(rep('A',10),rep('B',11))
+
+species_shapes <- c(A = 16, B = 17)
+species_colors <- c(A = "#00AFBB", B = "#FC4E07")
+
+### Variables data -----
+loadings <- as.data.frame(
+  pca_species$rotation[, 1:2])
+loadings$varnames <- rownames(loadings)
+
+
+arrow_scale <- 3
+loadings <- loadings %>%
+  mutate(PC1 = PC1 * arrow_scale,
+         PC2 = PC2 * arrow_scale)
+
+### plot PCA -----
+p_pca <- ggplot() +
+  # Points layer with species aesthetics
+  geom_point(data = pca_species_df, 
+    aes(x = PC1, y = PC2, 
+      color = Plot, 
+      shape = Plot, 
+      fill = Plot), 
+    size = 3, alpha = 0.8) +
+  
+  # Ellipses layer
+  stat_ellipse(data = pca_species_df, 
+    aes(x = PC1, y = PC2, 
+      group = Plot, fill = Plot), 
+    geom = "polygon", 
+    alpha = 0.2, color = NA) +
+
+  # Arrows layer 
+  geom_segment(data = loadings,
+    aes(x = 0, y = 0, 
+      xend = PC1, yend = PC2),
+    arrow = arrow(
+      length = unit(0.3, "cm")),
+    color = "darkgrey", linewidth = 1) +
+
+  # Labels for variables
+  geom_text_repel(data = loadings,
+    aes(x = PC1, y = PC2, 
+      label = varnames),
+    color = "black",
+    size = 5,
+    segment.color = "grey50",
+    segment.size = 0.5,
+    box.padding = 0.3) +
+
+  # Manual scales
+  scale_shape_manual(
+    values = species_shapes) +
+  scale_color_manual(
+    values = species_colors) +
+  scale_fill_manual(
+    values = species_colors) +
+
+  # Labels and theme
+  labs(
+    x = "",
+    y = paste0("PC2 (",
+      round(summary(pca_species)$importance[2, 2] *
+          100, 1), 
+      "% variance)")) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(
+      size = 16, face = "bold"),
+    legend.title = element_text(
+      face = "bold"),
+    legend.position = "top")
+
+### Density plot PC1 ----
+p_density <- ggplot(pca_species_df, 
+  aes(x = PC1, color = Plot,
+    fill = Plot)) +
+  geom_density(alpha = 0.5) +
+  scale_fill_manual(
+    values = species_colors) +
+  scale_color_manual(
+    values = species_colors) +
+  theme_minimal() +
+  theme(legend.position = "none",
+        axis.title.y = element_blank(),
+        axis.text.y = element_blank(),
+        axis.ticks.y = element_blank(),
+        plot.margin = margin(t = -10)) +
+  labs(
+    x = paste0("PC1 (", round(summary(pca_species)$importance[2, 1] * 100, 1), "% variance)"),
+    y = NULL)
+
+### Combined plot -----
+
+library(patchwork)    # combine plots
+
+
+
+p_combined <- p_pca / p_density + plot_layout(heights = c(9, 3))
+
+p_combined
+```
+
+
 
 ### PCA for Plant Traits
 
@@ -192,135 +376,9 @@ pca_traits$rotation[,1] # PC1
 pca_traits$rotation[,2] # PC2
 ```
 
-### PLOT FOR PLANT TRAITS
-```{r fig-var}
-#| fig-cap: Variable contributions to Principal Components. 
-
-fviz_pca_var(pca_traits,
-  col.var = "contrib", 
-  gradient.cols = c(
-    "#00AFBB", "#E7B800", "#FC4E07"),
-  repel = TRUE)
-
-```
-
-### PROFESOR
-
-
-
-
-
-```{r fig-biplot}
-#| fig-cap: PCA Biplot. Samples colored by species. With variable loadings (arrows). For the first principal component (PC1) a density plot helps to see the species separation. 
-#| fig-heigth: 12
-
-### Points data as df -----------
-pca_species_df <- as.data.frame(pca_species$x)
-pca_species_df$Plot <- c(rep('A',10),rep('B',11))
-
-species_shapes <- c(A = 16, B = 17)
-species_colors <- c(A = "#00AFBB", B = "#FC4E07")
-
-### Variables data -----
-loadings <- as.data.frame(
-  pca_species$rotation[, 1:2])
-loadings$varnames <- rownames(loadings)
-
-arrow_scale <- 3
-loadings <- loadings %>%
-  mutate(PC1 = PC1 * arrow_scale,
-         PC2 = PC2 * arrow_scale)
-
-### plot PCA -----
-p_pca <- ggplot() +
-  # Points layer with species aesthetics
-  geom_point(data = pca_species_df, 
-    aes(x = PC1, y = PC2, 
-      color = Plot, 
-      shape = Plot, 
-      fill = Plot), 
-    size = 3, alpha = 0.8) +
-  
-  # Ellipses layer
-  stat_ellipse(data = pca_species_+++df, 
-    aes(x = PC1, y = PC2, 
-      group = Plot, fill = Plot), 
-    geom = "polygon", 
-    alpha = 0.2, color = NA) +
-
-  # Arrows layer 
-  geom_segment(data = loadings,
-    aes(x = 0, y = 0, 
-      xend = PC1, yend = PC2),
-    arrow = arrow(
-      length = unit(0.3, "cm")),
-    color = "darkgrey", linewidth = 1) +
-
-  # Labels for variables
-  geom_text_repel(data = loadings,
-    aes(x = PC1, y = PC2, 
-      label = varnames),
-    color = "black",
-    size = 5,
-    segment.color = "grey50",
-    segment.size = 0.5,
-    box.padding = 0.3) +
-
-  # Manual scales
-  scale_shape_manual(
-    values = species_shapes) +
-  scale_color_manual(
-    values = species_colors) +
-  scale_fill_manual(
-    values = species_colors) +
-
-  # Labels and theme
-  labs(
-    x = "",
-    y = paste0("PC2 (",
-      round(summary(pca)$importance[2, 2] *
-          100, 1), 
-      "% variance)")) +
-  theme_minimal() +
-  theme(
-    plot.title = element_text(
-      size = 16, face = "bold"),
-    legend.title = element_text(
-      face = "bold"),
-    legend.position = "top")
-
-### Density plot PC1 ----
-p_density <- ggplot(pca_df, 
-  aes(x = PC1, color = Plot,
-    fill = Plot)) +
-  geom_density(alpha = 0.5) +
-  scale_fill_manual(
-    values = species_colors) +
-  scale_color_manual(
-    values = species_colors) +
-  theme_minimal() +
-  theme(legend.position = "none",
-        axis.title.y = element_blank(),
-        axis.text.y = element_blank(),
-        axis.ticks.y = element_blank(),
-        plot.margin = margin(t = -10)) +
-  labs(
-    x = paste0("PC1 (", round(summary(pca)$importance[2, 1] * 100, 1), "% variance)"),
-    y = NULL)
-
-### Combined plot -----
-
-library(patchwork)    # combine plots
-
-
-
-p_combined <- p_pca / p_density + plot_layout(heights = c(9, 3))
-
-p_combined
-```
-
+#### PLOT FOR SHOWING THE CONTRIBUTION OF EACH PRINCIPAL COMPONENT
 ```{r}
-cor_mat <- sweep(pca$rotation, 2, pca$sdev, `*`)
+cor_mat <- sweep(pca_traits$rotation, 2, pca_traits$sdev, `*`)
 
 # Si quieres limitar a los primeros k componentes (por ejemplo, los 5 primeros):
 # cor_mat <- cor_mat[, 1:min(5, ncol(cor_mat)), drop = FALSE]
@@ -388,3 +446,210 @@ ggplot(df_burbujas, aes(x = componente, y = variable)) +
     axis.text.x = element_text(face = "bold")
   )
 ```
+
+
+### PLOT FOR PLANT TRAITS
+```{r fig-var}
+#| fig-cap: Variable contributions to Principal Components. 
+
+fviz_pca_var(pca_traits,
+  col.var = "contrib", 
+  gradient.cols = c(
+    "#00AFBB", "#E7B800", "#FC4E07"),
+  repel = TRUE)
+
+```
+
+```{r fig-biplot-traits}
+#| fig-cap: PCA Biplot of plant traits. Species grouped and colored, with variable loadings (arrows). For PC1 a density plot helps to see the group separation.
+#| fig-height: 12
+
+library(readxl)
+library(dplyr)
+library(ggplot2)
+library(ggrepel)
+library(patchwork)
+
+# 1. Cargar datos de plant_traits
+plant_traits <- read_excel("raw_data.xlsx", sheet = "plant_traits", skip = 1)
+
+trait_mat <- plant_traits %>%
+  select(-Species) %>%
+  as.data.frame()
+rownames(trait_mat) <- plant_traits$Species
+
+# 2. PCA estandarizado
+pca_traits <- prcomp(trait_mat, scale. = TRUE)
+var_exp <- round(summary(pca_traits)$importance[2, ] * 100, 1)
+
+# 3. Datos de puntos (especies) y clasificación en 2 grupos (ej. por signo en PC1)
+pca_traits_df <- as.data.frame(pca_traits$x)
+pca_traits_df$Species <- rownames(pca_traits_df)
+pca_traits_df$Group <- ifelse(pca_traits_df$PC1 >= 0, "Positive PC1", "Negative PC1")
+
+group_shapes <- c("Positive PC1" = 16, "Negative PC1" = 17)
+group_colors <- c("Positive PC1" = "#00AFBB", "Negative PC1" = "#FC4E07")
+
+# 4. Datos de variables (flechas)
+loadings <- as.data.frame(pca_traits$rotation[, 1:2])
+loadings$varnames <- rownames(loadings)
+
+arrow_scale <- 3
+loadings <- loadings %>%
+  mutate(
+    PC1 = PC1 * arrow_scale,
+    PC2 = PC2 * arrow_scale
+  )
+
+# 5. Biplot PCA (misma estructura que plant_species)
+p_pca <- ggplot() +
+  geom_point(
+    data = pca_traits_df,
+    aes(x = PC1, y = PC2, color = Group, shape = Group, fill = Group),
+    size = 3,
+    alpha = 0.8
+  ) +
+  stat_ellipse(
+    data = pca_traits_df,
+    aes(x = PC1, y = PC2, group = Group, fill = Group),
+    geom = "polygon",
+    alpha = 0.2,
+    color = NA
+  ) +
+  geom_segment(
+    data = loadings,
+    aes(x = 0, y = 0, xend = PC1, yend = PC2),
+    arrow = arrow(length = unit(0.3, "cm")),
+    color = "darkgrey",
+    linewidth = 1
+  ) +
+  geom_text_repel(
+    data = loadings,
+    aes(x = PC1, y = PC2, label = varnames),
+    color = "black",
+    size = 5,
+    segment.color = "grey50",
+    segment.size = 0.5,
+    box.padding = 0.3
+  ) +
+  scale_shape_manual(values = group_shapes) +
+  scale_color_manual(values = group_colors) +
+  scale_fill_manual(values = group_colors) +
+  labs(
+    x = "",
+    y = paste0("PC2 (", var_exp[2], "% variance)")
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(size = 16, face = "bold"),
+    legend.title = element_text(face = "bold"),
+    legend.position = "top"
+  )
+
+# 6. Gráfico de densidad en PC1
+p_density <- ggplot(pca_traits_df, aes(x = PC1, color = Group, fill = Group)) +
+  geom_density(alpha = 0.5) +
+  scale_fill_manual(values = group_colors) +
+  scale_color_manual(values = group_colors) +
+  theme_minimal() +
+  theme(
+    legend.position = "none",
+    axis.title.y = element_blank(),
+    axis.text.y = element_blank(),
+    axis.ticks.y = element_blank(),
+    plot.margin = margin(t = -10)
+  ) +
+  labs(
+    x = paste0("PC1 (", var_exp[1], "% variance)"),
+    y = NULL
+  )
+
+# 7. Combinar ambos gráficos
+p_combined <- p_pca / p_density + plot_layout(heights = c(9, 3))
+
+p_combined
+```
+
+
+
+### PROFESOR
+
+
+
+
+
+
+
+```{r}
+cor_mat <- sweep(pca_species$rotation, 2, pca_species$sdev, `*`)
+
+# Si quieres limitar a los primeros k componentes (por ejemplo, los 5 primeros):
+# cor_mat <- cor_mat[, 1:min(5, ncol(cor_mat)), drop = FALSE]
+
+df_long <- as.data.frame(cor_mat)
+df_long$variable <- rownames(cor_mat)
+
+df_burbujas <- pivot_longer(
+  df_long,
+  cols = -variable,
+  names_to = "componente",
+  values_to = "correlacion"
+)
+
+# Mantener el orden original de variables y componentes
+df_burbujas$variable <- factor(
+  df_burbujas$variable,
+  levels = rev(rownames(cor_mat))
+)
+df_burbujas$componente <- factor(
+  df_burbujas$componente,
+  levels = colnames(cor_mat)
+)
+df_burbujas$magnitud <- abs(df_burbujas$correlacion)
+
+df_burbujas <- df_burbujas[df_burbujas$componente %in% levels(df_burbujas$componente)[1:5], ]
+```
+
+
+```{r}
+#| fig-height: 15
+ggplot(df_burbujas, aes(x = componente, y = variable)) +
+  geom_point(
+    aes(size = magnitud, color = correlacion),
+    alpha = 0.9
+  ) +
+  # geom_text(
+  #   aes(label = sprintf("%.2f", correlacion)),
+  #   size = 2.8,
+  #   color = "black",
+  #   vjust = 2.1
+  # ) +
+  scale_size_continuous(
+    range = c(2, 13),
+    limits = c(0, 1),
+    name = "|Correlación|"
+  ) +
+  scale_color_gradient2(
+    low = "#c53030",
+    mid = "#f7fafc",
+    high = "#2b6cb0",
+    midpoint = 0,
+    limits = c(-1, 1),
+    name = "Correlación (r)"
+  ) +
+  labs(
+    title = "Correlación de cada variable con cada componente principal",
+    subtitle = "Tamaño: |r| | Color: signo e intensidad de la correlación",
+    x = "Componente principal",
+    y = NULL
+  ) +
+  theme_minimal() +
+  theme(
+    panel.grid.major = element_line(color = "gray88", linetype = "dashed"),
+    axis.text.x = element_text(face = "bold")
+  )
+```
+
+
+
+
