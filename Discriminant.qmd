@@ -30,6 +30,187 @@ With *environmental_var*
 
 With *ant_traits*
 
+##### Importing data
+
+We should first load the packages we will use to read the Excel sheets and organise the ant data.
+
+```{r}
+#| label: import-ant-data
+
+# install.packages('readxl')
+# install.packages('dplyr')
+# install.packages('here')
+
+library('readxl')
+library('dplyr')
+library('here')
+
+# Read the body measurements for each ant species.
+# Read the trap records for each ant species in each field plot.
+# Read whether each field plot is Deep or Rocky.
+
+ant_traits <- read_xlsx(here("raw_data.xlsx"), sheet = "ant_traits", skip = 1)
+ant_by_plot <- read_xlsx(here("raw_data.xlsx"), sheet = "ant_species", skip = 1)
+ant_sites <- read_xlsx(here("raw_data.xlsx"), sheet = "envoronmental_var", skip = 1)
+```
+
+##### 1. Assign each ant species to an ecosite
+
+We want to know whether an ant’s body measurements can help us predict where its species was recorded more often. First, we use the trap records to give each species a group, either Deep or Rocky.
+
+```{r}
+#| label: ant-lda-assign-groups
+
+# Match each field plot to its ecosite using the plot ID.
+plot_ecosite <- ant_sites$Ecosite[match(ant_by_plot$PLOT, ant_sites$Plot)]
+stopifnot(all(plot_ecosite %in% c("Deep", "Rocky")))
+
+# Count how many field plots belong to each ecosite.
+table(plot_ecosite)
+
+# Keep the 23 columns containing the ant species' trap records.
+ant_counts <- ant_by_plot[ant_traits$SPECIES]
+
+# For each species, calculate the average number of traps per plot
+# that recorded it in each ecosite. Plots with zero records count too.
+deep_mean <- colMeans(ant_counts[plot_ecosite == "Deep", ])
+rocky_mean <- colMeans(ant_counts[plot_ecosite == "Rocky", ])
+
+# Put the body measurements and the two averages in one table.
+ant_lda_data <- dplyr::transmute(
+  ant_traits,
+  Species = SPECIES,
+  WL = `WL (mm)`,
+  HL = `HL (mm)`,
+  RLL = `RLL (mm/mm)`,
+  Deep = unname(deep_mean[Species]),
+  Rocky = unname(rocky_mean[Species]),
+  Ecosite = dplyr::case_when(
+    Deep > Rocky ~ "Deep",
+    Rocky > Deep ~ "Rocky",
+    TRUE ~ "Tie"
+  )
+)
+
+# Show how each species was assigned and count the species in each group.
+stopifnot(!anyNA(ant_lda_data))
+knitr::kable(ant_lda_data[c("Species", "Deep", "Rocky", "Ecosite")], digits = 3)
+table(ant_lda_data$Ecosite)
+```
+
+We sampled 10 Deep plots and 11 Rocky plots, so we used an average per plot to account for the difference in sampling effort. For example, *Formica cunicularia* was recorded in an average of 2.50 traps per Deep plot and 0.55 traps per Rocky plot. We therefore assigned it to the Deep group. Using the same rule for all 23 species gave us 10 Deep-associated species and 13 Rocky-associated species. There were no ties.
+
+##### 2. Run the linear discriminant analysis
+
+Now that each species has a group, we ask whether three measurements can distinguish the groups. We use Weber’s length (WL), head length (HL) and relative leg length (RLL). We give Deep and Rocky equal starting probabilities.
+
+```{r}
+#| label: ant-lda-model
+
+# Prepare the two ecosite groups for the analysis.
+ant_model_data <- dplyr::filter(ant_lda_data, Ecosite != "Tie")
+ant_model_data$Ecosite <- factor(ant_model_data$Ecosite,
+                                 levels = c("Deep", "Rocky"))
+
+# Use the three body measurements to predict the ecosite group.
+ant_formula <- Ecosite ~ WL + HL + RLL
+ant_lda <- MASS::lda(ant_formula, data = ant_model_data,
+                     prior = c(0.5, 0.5))
+
+# Calculate each species' score on the discriminant axis, called LD1.
+ant_model_data$LD1 <- predict(ant_lda)$x[, "LD1"]
+
+# Choose the direction of the graph so the Rocky group has the higher mean.
+group_scores <- tapply(ant_model_data$LD1, ant_model_data$Ecosite, mean)
+if (group_scores["Rocky"] < group_scores["Deep"]) {
+  ant_model_data$LD1 <- -ant_model_data$LD1
+}
+
+# Display the average body measurements for each group.
+round(ant_lda$means, 3)
+```
+
+The table shows the average body measurements of the Deep and Rocky groups. Because we have two groups, the LDA gives us one axis, called LD1. Each species gets one score on this axis by combining its three measurements. We can now plot those scores to see how much the groups overlap.
+
+##### 3. Plot the ant species on LD1
+
+```{r}
+#| label: fig-ant-lda-scores
+#| fig-cap: "Discriminant scores of ant species associated with Deep and Rocky ecosites."
+
+library(ggplot2)
+
+# Use the same ecosite colours as in the plant analysis.
+ant_colours <- c(Deep = "#2b7bba", Rocky = "#d95f02")
+
+# Draw one dot per species. Spread the dots slightly so we can see them.
+ggplot(ant_model_data, aes(x = LD1, y = Ecosite, colour = Ecosite)) +
+  geom_boxplot(orientation = "y", width = 0.30, outlier.shape = NA) +
+  geom_point(
+    position = position_jitter(width = 0, height = 0.09, seed = 12),
+    size = 2.6
+  ) +
+  scale_colour_manual(values = ant_colours) +
+  labs(x = "Linear discriminant score (LD1)", y = "Associated ecosite") +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "none")
+```
+
+Each dot represents one ant species. To read the graph, look at its horizontal position. Several blue and orange dots have similar LD1 scores. This overlap shows that species associated with different ecosites can have similar combinations of body measurements.
+
+##### 4. Check which body measurement is most closely related to LD1
+
+```{r}
+#| label: fig-ant-lda-traits
+#| fig-cap: "Correlation between each ant body measurement and LD1."
+
+# Calculate the correlation of each body measurement with LD1.
+ant_measurements <- ant_model_data[c("WL", "HL", "RLL")]
+
+ant_correlations <- data.frame(
+  Trait = c("Weber's length", "Head length", "Relative leg length"),
+  Correlation = as.numeric(cor(ant_measurements, ant_model_data$LD1))
+)
+
+# Plot the correlations. Longer bars show stronger relationships with LD1.
+ggplot(ant_correlations, aes(x = Correlation, y = reorder(Trait, Correlation))) +
+  geom_col(orientation = "y", width = 0.6, fill = "grey40") +
+  geom_vline(xintercept = 0, colour = "black") +
+  scale_x_continuous(limits = c(-1, 1)) +
+  labs(x = "Correlation with LD1", y = NULL) +
+  theme_minimal(base_size = 12)
+```
+
+Head length had the strongest relationship with LD1 (*r* = −0.65). Species with longer heads tended to fall farther to the left on our graph. Weber’s length followed the same direction (*r* = −0.44), while species with longer legs relative to body size tended to fall farther to the right (*r* = +0.44).
+
+##### 5. Check how well the model predicts the ecosite group
+
+We leave one species out, fit the model using the other 22 species, and predict the group of the species we left out. We repeat this for every species. This is called leave-one-out cross-validation.
+
+```{r}
+#| label: ant-lda-check-predictions
+
+# Predict each species' group while leaving that species out of training.
+ant_cv <- MASS::lda(ant_formula, data = ant_model_data,
+                    prior = c(0.5, 0.5), CV = TRUE)
+
+# Compare the group from the trap records with the predicted group.
+ant_confusion <- table(Recorded = ant_model_data$Ecosite,
+                       Predicted = ant_cv$class)
+knitr::kable(ant_confusion)
+
+# Compare the model's accuracy with always guessing the larger group.
+ant_accuracy <- mean(ant_cv$class == ant_model_data$Ecosite)
+rocky_baseline <- mean(ant_model_data$Ecosite == "Rocky")
+round(100 * c(LDA = ant_accuracy, Always_Rocky = rocky_baseline), 1)
+```
+
+The model correctly classified 5 of the 10 Deep-associated species and 8 of the 13 Rocky-associated species. That gives 13 correct predictions out of 23, or 56.5%. We would also get 56.5% by guessing Rocky every time, because 13 species belonged to that group.
+
+Head length was the measurement most closely related to the discriminant score. However, the Deep and Rocky groups overlapped, and the three body measurements alone were weak predictors of ecosite association in our sample.
+
+
+
 #### 3. Types of plants species according to their traits
 
 With *plant_traits*
