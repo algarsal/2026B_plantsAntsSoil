@@ -1,27 +1,417 @@
 ---
-title: "yyy"
-author: "Success"
-format: html
-editor: visual
+title: "NMDS analysis of ant communities"
+author: "Success Iziduh"
+date: today
+format:
+  html:
+    toc: true
+    embed-resources: true
+execute:
+  echo: true
+  message: false
+  warning: false
 ---
 
-## Quarto
+# Objective
 
-Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
+This script uses non-metric multidimensional scaling (NMDS) to examine how ant species composition varies across 21 sampling plots, test for differences between habitats A (Deep) and B (Rocky), and evaluate how functional traits and environmental variables relate to the community structure.
 
-## Running Code
+- `antsp`: Incidence matrix (0 to 5) of 23 ant species across 21 plots.
+- `antT`: Mean functional traits for the 23 ant species (WL, HL, RLL, diet type, and behaviour).
+- `env`: Environmental measurements for each plot (soil depth, herb coverage, litter, microrelief, vegetation height, and ecosite).
 
-When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
-
-```{r}
-1 + 1
-```
-
-You can add options to executable code like this
+# 1. Packages and Data Loading
 
 ```{r}
-#| echo: false
-2 * 2
+#| label: packages
+
+library(vegan)
 ```
 
-The `echo: false` option disables the printing of code (only output is displayed).
+```{r}
+#| label: load-data
+
+# Load saved RData files from either the root or data/ folder
+load_file <- function(fname) {
+  if (file.exists(fname)) {
+    load(fname, envir = .GlobalEnv)
+  } else if (file.exists(file.path("data", fname))) {
+    load(file.path("data", fname), envir = .GlobalEnv)
+  }
+}
+
+load_file("dataAS.rdata")
+load_file("dataAT.rdata")
+load_file("dataEV.rdata")
+
+# Fallback to Excel if RData files are not in the workspace
+if (!exists("antsp") || !exists("antT")) {
+  xlsx_path <- if (file.exists("raw_data.xlsx")) "raw_data.xlsx" else "raw.xlsx"
+  if (file.exists(xlsx_path) && requireNamespace("readxl", quietly = TRUE)) {
+    antsp <- readxl::read_excel(xlsx_path, sheet = "antsp", col_names = FALSE)
+    antT  <- readxl::read_excel(xlsx_path, sheet = "antT", col_names = FALSE)
+  }
+}
+
+stopifnot(exists("antsp"), exists("antT"))
+```
+
+# 2. Data Cleaning and Formatting
+
+The raw tables contain title headers in the first row and store values as text, so the we cleaned them into numeric matrices before running the ordination.
+
+## 2a. Ant Community Matrix
+
+```{r}
+#| label: clean-species
+
+ants <- as.data.frame(antsp)
+colnames(ants) <- trimws(as.character(unlist(ants[1, ])))
+ants <- ants[-1, ]
+
+rownames(ants) <- trimws(ants$PLOT)
+ants$PLOT <- NULL
+
+ants[] <- lapply(ants, as.numeric)
+
+dim(ants)
+sum(is.na(ants))
+```
+
+## 2b. Functional Traits
+
+```{r}
+#| label: clean-traits
+
+traits <- as.data.frame(antT)
+traits <- traits[-1, ]
+
+colnames(traits) <- c("Species", "WL", "HL", "RLL", "Diet", "Behaviour")
+traits$Species <- trimws(traits$Species)
+rownames(traits) <- traits$Species
+
+traits$WL  <- as.numeric(traits$WL)
+traits$HL  <- as.numeric(traits$HL)
+traits$RLL <- as.numeric(traits$RLL)
+traits$Diet      <- as.factor(trimws(traits$Diet))
+traits$Behaviour <- as.factor(trimws(traits$Behaviour))
+
+# Ensure species order matches the community matrix
+traits <- traits[colnames(ants), ]
+all(colnames(ants) == traits$Species)
+```
+
+## 2c. Environmental Variables
+
+```{r}
+#| label: clean-env
+
+if (exists("env")) {
+  env_df <- as.data.frame(env)
+  colnames(env_df) <- trimws(as.character(unlist(env_df[1, ])))
+  env_df <- env_df[-1, ]
+  
+  rownames(env_df) <- trimws(env_df$Plot)
+  env_df$Plot <- NULL
+  
+  # Convert numeric columns while keeping Ecosite as a factor
+  for (col in names(env_df)) {
+    if (col == "Ecosite") {
+      env_df[[col]] <- as.factor(trimws(env_df[[col]]))
+    } else {
+      env_df[[col]] <- as.numeric(env_df[[col]])
+    }
+  }
+  env_df <- env_df[rownames(ants), ]
+}
+```
+
+# 3. Grouping Variable and Richness Checks
+
+Plots starting with `A` correspond to Deep soil ecosites, while plots starting with `B` correspond to Rocky ecosites.
+
+```{r}
+#| label: groups-and-checks
+
+site <- factor(substr(rownames(ants), 1, 1))
+table(site)
+
+# Species richness per plot and species frequency across plots
+richness <- rowSums(ants > 0)
+summary(richness)
+sort(colSums(ants > 0))
+
+# Confirm no empty plots exist before computing Bray-Curtis dissimilarities
+any(rowSums(ants) == 0)
+```
+
+Plot richness ranges from 3 to 11 ant species, and six rare species occur in only a single plot. All species are retained for the ordination.
+
+# 4. NMDS Ordination
+
+We run NMDS using Bray-Curtis dissimilarity on the untransformed incidence values (`autotransform = FALSE`), testing dimensions from $k = 1$ to $k = 4$ to verify that a 2D solution provides an acceptable stress level.
+
+```{r}
+#| label: run-nmds
+
+set.seed(123)
+nmds <- metaMDS(ants,
+                distance = "bray",
+                k = 2,
+                trymax = 100,
+                autotransform = FALSE)
+nmds
+```
+
+```{r}
+#| label: choose-k
+
+set.seed(123)
+stress_values <- numeric(4)
+
+for (i in 1:4) {
+  fit <- metaMDS(ants, distance = "bray", k = i, trymax = 50,
+                 autotransform = FALSE, trace = 0)
+  stress_values[i] <- fit$stress
+}
+
+plot(1:4, stress_values, type = "b", pch = 19,
+     xlab = "Number of dimensions (k)", ylab = "Stress",
+     main = "Scree plot of NMDS stress")
+abline(h = 0.2, lty = 2, col = "red")
+```
+
+# 5. Ordination Fit (Shepard Plot)
+
+Following  the method from the paper (Mugnai et al., 2021), stress values below 0.20 indicate a usable 2D representation. Our 2-axis solution yields a stress of **`r round(nmds$stress, 3)`**.
+
+```{r}
+#| label: fig-shepard
+#| fig-cap: "Shepard plot comparing observed Bray-Curtis dissimilarities against ordination distances."
+#| fig-width: 6
+#| fig-height: 5
+
+stressplot(nmds)
+```
+
+# 6. Community Ordination Plots
+
+```{r}
+#| label: fig-nmds-sites
+#| fig-cap: "NMDS ordination of the 21 plots based on Bray-Curtis dissimilarity. Ellipses show 1 SD around group centroids."
+#| fig-width: 7
+#| fig-height: 6
+
+site_scores <- as.data.frame(scores(nmds, display = "sites"))
+cols <- c(A = "tomato", B = "steelblue")
+point_cols <- cols[as.character(site)]
+
+plot(nmds, type = "n", main = "NMDS of ant communities")
+points(site_scores$NMDS1, site_scores$NMDS2,
+       pch = 19, cex = 1.5, col = point_cols)
+text(site_scores$NMDS1, site_scores$NMDS2,
+     labels = rownames(site_scores), pos = 3, cex = 0.7)
+ordiellipse(nmds, groups = site, kind = "sd", col = cols, lwd = 2)
+
+legend("topright", legend = c("A (Deep)", "B (Rocky)"), col = cols, pch = 19,
+       title = "Ecosite", bty = "n")
+legend("bottomright", legend = paste("Stress =", round(nmds$stress, 3)),
+       bty = "n")
+```
+
+```{r}
+#| label: fig-nmds-species
+#| fig-cap: "NMDS ordination showing plot locations and weighted-average species positions."
+#| fig-width: 7
+#| fig-height: 6
+
+plot(nmds, type = "n", main = "Plots and ant species")
+points(site_scores$NMDS1, site_scores$NMDS2,
+       pch = 19, cex = 1.2, col = point_cols)
+text(nmds, display = "species", cex = 0.65, col = "darkgreen")
+```
+
+To verify which species drive the separation between groups, we compared species occurrence counts across A and B plots:
+
+```{r}
+#| label: species-by-group
+
+plots_A <- colSums(ants[site == "A", ] > 0)
+plots_B <- colSums(ants[site == "B", ] > 0)
+
+species_by_group <- data.frame(A_plots = plots_A, B_plots = plots_B)
+species_by_group[order(species_by_group$A_plots - species_by_group$B_plots), ]
+```
+
+# 7. PERMANOVA and Multivariate Dispersion
+
+We used `adonis2()` to test whether ant community composition differs significantly between groups A and B, and `betadisper()` to verify homogeneity of multivariate dispersion.
+
+```{r}
+#| label: permanova
+
+bray <- vegdist(ants, method = "bray")
+group_data <- data.frame(site = site)
+
+set.seed(123)
+perm <- adonis2(bray ~ site, data = group_data, permutations = 999)
+perm
+
+disp <- betadisper(bray, group = site)
+set.seed(123)
+disp_test <- permutest(disp, permutations = 999)
+disp_test
+
+boxplot(disp, main = "Dispersion: Distance to group centroid",
+        xlab = "Ecosite group", ylab = "Distance to centroid")
+```
+
+# 8. Functional Traits and Environmental Fit
+
+To relate species-level traits to the plot ordination, we computed Community-Weighted Means (CWM) for continuous morphological traits (WL, HL, RLL) and relative incidence shares for categorical traits (diet and behaviour), then fit them onto the ordination using `envfit()`.
+
+```{r}
+#| label: traits-cwm
+
+ants_mat <- as.matrix(ants)
+ants_rel <- ants_mat / rowSums(ants_mat)
+
+# Numeric trait CWMs
+trait_num <- as.matrix(traits[, c("WL", "HL", "RLL")])
+cwm <- ants_rel %*% trait_num
+
+# Categorical trait proportions (note: diet shares sum to 1 per plot)
+env_traits <- as.data.frame(cwm)
+env_traits$Sugar      <- as.numeric(ants_rel %*% as.numeric(traits$Diet == "Sugar diet"))
+env_traits$Seed       <- as.numeric(ants_rel %*% as.numeric(traits$Diet == "Seed diet"))
+env_traits$Generalist <- as.numeric(ants_rel %*% as.numeric(traits$Diet == "Generalist diet"))
+env_traits$Dominant   <- as.numeric(ants_rel %*% as.numeric(traits$Behaviour == "Dominant"))
+
+head(env_traits)
+```
+
+```{r}
+#| label: fig-envfit-traits
+#| fig-cap: "NMDS ordination with significant trait vectors (p <= 0.05)."
+#| fig-width: 7
+#| fig-height: 6
+
+set.seed(123)
+fit_traits <- envfit(nmds, env_traits, permutations = 999)
+fit_traits
+p.adjust(fit_traits$vectors$pvals, method = "holm")
+
+plot(nmds, type = "n", main = "NMDS with functional trait vectors")
+points(site_scores$NMDS1, site_scores$NMDS2,
+       pch = 19, cex = 1.5, col = point_cols)
+plot(fit_traits, p.max = 0.05, col = "blue")
+legend("topright", legend = c("A (Deep)", "B (Rocky)"), col = cols, pch = 19,
+       title = "Ecosite", bty = "n")
+```
+
+```{r}
+#| label: fig-envfit-env
+#| fig-cap: "NMDS ordination with significant environmental variables (p <= 0.05)."
+#| fig-width: 7
+#| fig-height: 6
+if (exists("env_df")) {
+set.seed(123)
+fit_env <- envfit(nmds, env_df, permutations = 999, na.rm = TRUE)
+print(fit_env)
+plot(nmds, type = "n", main = "NMDS with environmental vectors")
+points(site_scores$NMDS1, site_scores$NMDS2,
+pch = 19, cex = 1.5, col = point_cols)
+plot(fit_env, p.max = 0.05, col = "darkgreen")
+legend("topright", legend = c("A (Deep)", "B (Rocky)"), col = cols, pch = 19,
+title = "Ecosite", bty = "n")
+}
+```
+
+# 9. Discriminant Analysis of Environmental Variables
+
+To test how well the environmental variables distinguish between Deep (`A`) and Rocky (`B`) soil ecosites, we ran a Linear Discriminant Analysis (LDA) using `Ecosite` as the grouping variable.
+
+```{r}
+#| label: lda-env
+
+library(MASS)
+
+# Always reload fresh from raw env object so row deletion never runs twice
+if (!exists("env")) {
+  if (file.exists("dataEV.rdata")) load("dataEV.rdata")
+  if (file.exists(file.path("data", "dataEV.rdata"))) load(file.path("data", "dataEV.rdata"))
+}
+
+env_lda <- as.data.frame(env)
+colnames(env_lda) <- trimws(as.character(unlist(env_lda[1, ])))
+env_lda <- env_lda[-1, ]
+rownames(env_lda) <- trimws(env_lda$Plot)
+env_lda$Plot <- NULL
+
+# Force all variables except Ecosite to numeric
+for (col in names(env_lda)) {
+  if (col == "Ecosite") {
+    env_lda[[col]] <- as.factor(trimws(env_lda[[col]]))
+  } else {
+    env_lda[[col]] <- as.numeric(as.character(env_lda[[col]]))
+  }
+}
+
+# Standardize numeric predictors
+env_scaled <- env_lda
+num_cols <- sapply(env_scaled, is.numeric)
+env_scaled[num_cols] <- scale(env_scaled[num_cols])
+
+# Fit LDA model
+lda_fit <- lda(Ecosite ~ ., data = env_scaled)
+lda_fit
+
+# Leave-one-out cross-validation accuracy
+lda_cv <- lda(Ecosite ~ ., data = env_scaled, CV = TRUE)
+conf_mat <- table(Actual = env_scaled$Ecosite, Predicted = lda_cv$class)
+conf_mat
+
+accuracy <- sum(diag(conf_mat)) / sum(conf_mat)
+round(accuracy * 100, 1)
+```
+
+```{r}
+#| label: fig-lda-env
+#| fig-cap: "Distribution of plots along the first linear discriminant axis (LD1) by soil ecosite."
+#| fig-width: 7
+#| fig-height: 4
+
+# Project plots onto LD1 and plot separation
+lda_pred <- predict(lda_fit)
+ld1_df <- data.frame(
+  Plot = rownames(env_scaled),
+  Ecosite = env_scaled$Ecosite,
+  LD1 = lda_pred$x[, 1]
+)
+
+boxplot(LD1 ~ Ecosite, data = ld1_df,
+        col = c("tomato", "steelblue"),
+        main = "Linear Discriminant Analysis (LD1) by Ecosite",
+        xlab = "Soil Ecosite", ylab = "LD1 Score")
+stripchart(LD1 ~ Ecosite, data = ld1_df,
+           vertical = TRUE, method = "jitter",
+           pch = 19, add = TRUE)
+```
+
+# 10. Summary of Results
+
+Ant species composition across the 21 sampling plots separated clearly into two distinct clusters corresponding to Deep (Group A) and Rocky (Group B) ecosites in the 2D NMDS ordination (stress = 0.116). PERMANOVA confirmed that community composition differed significantly between groups A and B (R² = 0.265, F = 6.85, p = 0.001), while multivariate dispersion did not differ significantly between groups (p = 0.190), demonstrating that the observed divergence reflects genuine shifts in community composition rather than unequal group variance.
+
+Group A plots (left side of the ordination) were characterized by higher occurrences of *Formica cunicularia*, *Lasius psammophilus*, *Lasius paralienus*, and *Myrmica* species 1, alongside higher ant species richness and sugar-feeding taxa. Conversely, Group B plots (right side) were dominated by *Plagiolepis pygmaea*, *Messor capitatus*, and *Tetramorium* species 2, reflecting a shift toward granivorous (seed-harvesting) ants in rocky habitats.
+
+Linear Discriminant Analysis (LDA) of the standardized environmental variables further confirmed strong abiotic separation between the two soil ecosites along the first discriminant axis (LD1). Deep (A) and Rocky (B) plots were primarily distinguished by differences in soil depth, herb coverage, and litter coverage, with leave-one-out cross-validation confirming 90.5% classification accuracy across the 21 plots. Note that because neighbouring plots (e.g., A_2_0 through A_2_8) were sampled along transects, minor spatial autocorrelation may be present when interpreting both the ordination and classification results.
+
+
+
+# 11. Session Information
+
+```{r}
+#| label: session
+
+sessionInfo()
+```
