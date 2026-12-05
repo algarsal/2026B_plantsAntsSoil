@@ -223,7 +223,7 @@ With *plant_traits*
 library('readxl')
 library('dplyr')
 library('here')
-library('ggplot')
+library('ggplot2')
 library('ggrepel')
 
 plant_traits  <- read_xlsx(here("raw_data.xlsx"), sheet = "plant_traits", skip = 1)
@@ -280,13 +280,10 @@ plant_traits_log$LD1 <- predict(plant_traits_lda)$x[, 1]
 
 We can see that there only one discriminant function, which is the linear combination of the five variables (LA, LDMC, SLA, Height and SM). The values of these loadings are stored in the element "scaling", created by the function "lda()".
 
-```{r}
-plant_traits_lda$scaling
-```
-
 ##### Plots
 
-```{p1 <- ggplot(plant_traits_log, aes(x = LD1, fill = preference, color = preference)) +}
+```{r}
+p1 <- ggplot(plant_traits_log, aes(x = LD1, fill = preference, color = preference)) +
   geom_density(alpha = 0.35, linewidth = 0.8) +
   geom_boxplot(aes(y = -0.08, group = preference), width = 0.06, alpha = 0.5, outlier.shape = NA, color = "black") +
   geom_jitter(aes(y = -0.08), height = 0.02, size = 2.2, alpha = 0.85) +
