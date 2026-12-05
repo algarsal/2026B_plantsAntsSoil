@@ -50,11 +50,12 @@ plant_traits  <- read_xlsx(here("raw_data.xlsx"), sheet = "plant_traits", skip =
 
 # Installing tydiverse, which will be useful for manipulating data
 
-# install.packages(c("dplyr", "tydir", "ggplot2", "tibble"), dependencies = TRUE)
+# install.packages(c("dplyr", "tydir", "ggplot2", "tibble", "ggrepel"), dependencies = TRUE)
 library('tidyr')
 library('dplyr')
 library('ggplot2')
 library('tibble')
+library('ggrepel')
 ```
 
 ### PCA for Plant Species
@@ -79,13 +80,10 @@ species_standarized <- as.data.frame(scale(species))
 Now PC for plant species can be calculated, using the function "prcomp".
 
 ```{r}
-pca_species <- prcomp(species_standarized, center = TRUE, scale. = FALSE)
-summary(pca_species)
-
-# "scale. = FALSE", since all the values have already been standarized by the Hellinger method
-
-
+# Perform PCA
+pca_species <- prcomp(species_standarized, center = TRUE, scale. = TRUE)
 ```
+scale. = FALSE", since all the values have already been standardized
 
 "Summary()" is used to get a summary of PCA, so we can see the standard deviation and the proportion of variance for each component. Standard deviations are stored in "sdev".
 
@@ -99,15 +97,21 @@ Finally, total variance can be calculated:
 sum((pca_species$sdev)^2)
 ```
 
-In this case, we see that the total variance is 21, which is equal to the number of standardised variables (21 variables). This is because for standardised data, the variance of each standardised variable is 1.
+In this case, we see that the total variance is 132, which is equal to the number of standardised variables (132 variables). This is because for standardrized data, the variance of each standardrized variable is 1.
 
 A total of 21 Principal Components have been calculated, but not all of them are going to be used. To decide which Principal Components are actually relevant, a graph using "screeplot()" is made.
 
-```{r}
-screeplot(pca_species, type = "lines")
+```{r fig-eigen}
+#| fig-cap: Explained variance by Principal Components. 
+
+# Scree plot: variance explained
+library(factoextra)
+fviz_eig(pca_species, addlabels = TRUE, barfill = "steelblue", barcolor = "black")
+
+
 ```
 
-By looking at the scree plot, we can assume that the only significantly relevant PC are the first two ones.
+By looking at the scree plot, we can consider all principal components until the number nine are relevant.
 
 All Principal Components are stored in a dataframe called "rotation", where each column belongs to a PC. The rows indicate the variables each PC is calculated from, being the "loadings" (Z values) the "importance" given to each variable. In fact, all principal components are calculated by multiplying the value of each variable and the value of its loading.
 
@@ -118,14 +122,6 @@ pca_species$rotation[,1] # PC1
 pca_species$rotation[,2] # PC2
 ```
 
-##### SCATTERPLOT FOR PLANT SPECIES
-
-A plot of the first two principal components can be made by using variable "x", which is a matrix containing a PC per column.
-
-```{r}
-plot(pca_species$x[,1],pca_species$x[,2], xlab = 'PC1', ylab = 'PC2') # make a scatterplot
-text(pca_species$x[,1],pca_species$x[,2], labels = rownames(species), cex = 0.7, pos = 4, col = "red") # add labels
-```
 
 ### PCA for Plant Traits
 
@@ -179,20 +175,216 @@ sum((pca_traits$sdev)^2)
 
 Again, we can observe than the total variance is 5, because the number of standardized variables (number of plant traits analyzed) is also 5.
 
-```{r}
-screeplot(pca_traits, type = "lines")
+```{r fig-eigen}
+#| fig-cap: Explained variance by Principal Components. 
+
+# Scree plot: variance explained
+library(factoextra)
+fviz_eig(pca_traits, addlabels = TRUE, barfill = "steelblue", barcolor = "black")
+
+
 ```
 
-By looking at the scree plot, we can assume that the only significantly relevant PC are the first two ones.
+By looking at the screeplot, we can assume that the only significantly relevant PC are the first two ones.
 
 ```{r}
 pca_traits$rotation[,1] # PC1
 pca_traits$rotation[,2] # PC2
 ```
 
-##### SCATTERPLOT FOR PLANT TRAITS
+### PLOT FOR PLANT TRAITS
+```{r fig-var}
+#| fig-cap: Variable contributions to Principal Components. 
+
+fviz_pca_var(pca_traits,
+  col.var = "contrib", 
+  gradient.cols = c(
+    "#00AFBB", "#E7B800", "#FC4E07"),
+  repel = TRUE)
+
+```
+
+### PROFESOR
+
+
+
+
+
+```{r fig-biplot}
+#| fig-cap: PCA Biplot. Samples colored by species. With variable loadings (arrows). For the first principal component (PC1) a density plot helps to see the species separation. 
+#| fig-heigth: 12
+
+### Points data as df -----------
+pca_species_df <- as.data.frame(pca_species$x)
+pca_species_df$Plot <- c(rep('A',10),rep('B',11))
+
+species_shapes <- c(A = 16, B = 17)
+species_colors <- c(A = "#00AFBB", B = "#FC4E07")
+
+### Variables data -----
+loadings <- as.data.frame(
+  pca_species$rotation[, 1:2])
+loadings$varnames <- rownames(loadings)
+
+arrow_scale <- 3
+loadings <- loadings %>%
+  mutate(PC1 = PC1 * arrow_scale,
+         PC2 = PC2 * arrow_scale)
+
+### plot PCA -----
+p_pca <- ggplot() +
+  # Points layer with species aesthetics
+  geom_point(data = pca_species_df, 
+    aes(x = PC1, y = PC2, 
+      color = Plot, 
+      shape = Plot, 
+      fill = Plot), 
+    size = 3, alpha = 0.8) +
+  
+  # Ellipses layer
+  stat_ellipse(data = pca_species_+++df, 
+    aes(x = PC1, y = PC2, 
+      group = Plot, fill = Plot), 
+    geom = "polygon", 
+    alpha = 0.2, color = NA) +
+
+  # Arrows layer 
+  geom_segment(data = loadings,
+    aes(x = 0, y = 0, 
+      xend = PC1, yend = PC2),
+    arrow = arrow(
+      length = unit(0.3, "cm")),
+    color = "darkgrey", linewidth = 1) +
+
+  # Labels for variables
+  geom_text_repel(data = loadings,
+    aes(x = PC1, y = PC2, 
+      label = varnames),
+    color = "black",
+    size = 5,
+    segment.color = "grey50",
+    segment.size = 0.5,
+    box.padding = 0.3) +
+
+  # Manual scales
+  scale_shape_manual(
+    values = species_shapes) +
+  scale_color_manual(
+    values = species_colors) +
+  scale_fill_manual(
+    values = species_colors) +
+
+  # Labels and theme
+  labs(
+    x = "",
+    y = paste0("PC2 (",
+      round(summary(pca)$importance[2, 2] *
+          100, 1), 
+      "% variance)")) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(
+      size = 16, face = "bold"),
+    legend.title = element_text(
+      face = "bold"),
+    legend.position = "top")
+
+### Density plot PC1 ----
+p_density <- ggplot(pca_df, 
+  aes(x = PC1, color = Plot,
+    fill = Plot)) +
+  geom_density(alpha = 0.5) +
+  scale_fill_manual(
+    values = species_colors) +
+  scale_color_manual(
+    values = species_colors) +
+  theme_minimal() +
+  theme(legend.position = "none",
+        axis.title.y = element_blank(),
+        axis.text.y = element_blank(),
+        axis.ticks.y = element_blank(),
+        plot.margin = margin(t = -10)) +
+  labs(
+    x = paste0("PC1 (", round(summary(pca)$importance[2, 1] * 100, 1), "% variance)"),
+    y = NULL)
+
+### Combined plot -----
+
+library(patchwork)    # combine plots
+
+
+
+p_combined <- p_pca / p_density + plot_layout(heights = c(9, 3))
+
+p_combined
+```
 
 ```{r}
-plot(pca_traits$x[,1],pca_traits$x[,2], xlab = 'PC1', ylab = 'PC2') # make a scatterplot
-text(pca_traits$x[,1],pca_traits$x[,2], labels = rownames(traits_log), cex = 0.7, pos = 4, col = "red") # add labels
+cor_mat <- sweep(pca$rotation, 2, pca$sdev, `*`)
+
+# Si quieres limitar a los primeros k componentes (por ejemplo, los 5 primeros):
+# cor_mat <- cor_mat[, 1:min(5, ncol(cor_mat)), drop = FALSE]
+
+df_long <- as.data.frame(cor_mat)
+df_long$variable <- rownames(cor_mat)
+
+df_burbujas <- pivot_longer(
+  df_long,
+  cols = -variable,
+  names_to = "componente",
+  values_to = "correlacion"
+)
+
+# Mantener el orden original de variables y componentes
+df_burbujas$variable <- factor(
+  df_burbujas$variable,
+  levels = rev(rownames(cor_mat))
+)
+df_burbujas$componente <- factor(
+  df_burbujas$componente,
+  levels = colnames(cor_mat)
+)
+df_burbujas$magnitud <- abs(df_burbujas$correlacion)
+
+df_burbujas <- df_burbujas[df_burbujas$componente %in% levels(df_burbujas$componente)[1:5], ]
+```
+
+
+```{r}
+#| fig-height: 15
+ggplot(df_burbujas, aes(x = componente, y = variable)) +
+  geom_point(
+    aes(size = magnitud, color = correlacion),
+    alpha = 0.9
+  ) +
+  # geom_text(
+  #   aes(label = sprintf("%.2f", correlacion)),
+  #   size = 2.8,
+  #   color = "black",
+  #   vjust = 2.1
+  # ) +
+  scale_size_continuous(
+    range = c(2, 13),
+    limits = c(0, 1),
+    name = "|Correlación|"
+  ) +
+  scale_color_gradient2(
+    low = "#c53030",
+    mid = "#f7fafc",
+    high = "#2b6cb0",
+    midpoint = 0,
+    limits = c(-1, 1),
+    name = "Correlación (r)"
+  ) +
+  labs(
+    title = "Correlación de cada variable con cada componente principal",
+    subtitle = "Tamaño: |r| | Color: signo e intensidad de la correlación",
+    x = "Componente principal",
+    y = NULL
+  ) +
+  theme_minimal() +
+  theme(
+    panel.grid.major = element_line(color = "gray88", linetype = "dashed"),
+    axis.text.x = element_text(face = "bold")
+  )
 ```
