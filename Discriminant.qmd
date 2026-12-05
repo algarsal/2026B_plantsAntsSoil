@@ -1,27 +1,155 @@
 ---
-title: "Discrimant Analysis"
-author: "Celia"
+title: "Discriminant Analysis"
+author: "Celia, Success, Eleni and Mabelle"
 format: html
 editor: visual
 ---
 
-## Quarto
+### Linear Discriminant Analysis (LDA)
 
-Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
-
-## Running Code
-
-When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
+With this analysis, we are going to find the linear combinations of the original variables that gives the best possible separation between groups. The function for calculating this type of analysis is "lda()", found in the package "MASS".
 
 ```{r}
-1 + 1
+# install.packages('MASS')
+library('MASS')
 ```
 
-You can add options to executable code like this
+From our data, we can perform the following classifications.
+
+#### 1. Type of Ecosite (Deeply or Rocky) according to its environmetal variables
+
+With *environmental_var*
+
+##### Importing Data
 
 ```{r}
-#| echo: false
-2 * 2
+
 ```
 
-The `echo: false` option disables the printing of code (only output is displayed).
+#### 2. Types of ants species according to their traits
+
+With *ant_traits*
+
+#### 3. Types of plants species according to their traits
+
+With *plant_traits*
+
+##### Importing Data
+
+```{r}
+# install.packages('readxl')
+# install.packages('dplyr')
+# install.packages('here')
+
+library('readxl')
+library('dplyr')
+library('here')
+
+plant_traits  <- read_xlsx(here("raw_data.xlsx"), sheet = "plant_traits", skip = 1)
+plant_species  <- read_xlsx(here("raw_data.xlsx"), sheet = "plant_species", skip = 1)
+env_var  <- read_xlsx(here("raw_data.xlsx"), sheet = "envoronmental_var", skip = 1)
+
+```
+
+##### Assigning a categorical variable
+
+Linear Discriminant Analysis always work with a categorical variable, that is, each plant species should be classified by a this kind of variable. Since we do not have any categorical variable in the original data frame, I am going to classify each species according to the ecosite it is mainly found, according with data in "environmental_var" data frame.
+
+So we are going to calculate de total abundance of each plant in each type of ecosite.
+
+```{r}
+# Calculating total abundance of each plant in the two different ecosites
+
+abund_ecosite <- plant_species%>%
+  left_join(env_var %>% dplyr::select(Plot, Ecosite), by = "Plot") %>%
+  group_by(Ecosite) %>%
+  summarise(across(-Plot, sum))
+
+
+# Then, we assign to each plant species the habitat where it is most common
+
+preference <- sapply(plant_traits$Species, function(sp) {
+  vals <- abund_ecosite[[sp]]
+  abund_ecosite$Ecosite[which.max(vals)]
+})
+```
+
+##### LDA Analysis for Plant Traits
+
+Once we have classified all 50 plant species according to ecosites, we can perform the LDA. Previously, we must transform the asymmetrical data with logarithms: it is the same transformation that was done for the PCA (see Principal Component Analysis for Plant Species).
+
+```{r}
+plant_traits_log <- plant_traits %>%
+  mutate(
+    log_LA  = log10(`LA (mm2)`),
+    log_SLA = log10(`SLA (mm2/mg)`),
+    log_SM  = log10(`SM (mg)`)
+  )
+
+plant_traits_lda <- lda(preference ~ log_LA + `LDMC (mg/g)` + log_SLA + `Height (cm)` + log_SM, data = plant_traits_log)
+
+print(plant_traits_lda)
+```
+
+After perfoming the LDA, we can get the loadings of each discriminant function calculated:
+
+We can see that there only one discriminant function, which is the linear combination of the five variables (LA, LDMC, SLA, Height and SM). The values of these loadings are stored in the element "scaling", created by the function "lda()".
+
+##### Plots
+
+```{r}
+library(ggplot2)
+library(ggrepel)
+
+# SPECIES DISTRIBUTION
+
+p1 <- ggplot(plant_traits_log, aes(x = LD1, fill = preference, color = preference)) 
+  geom_density(alpha = 0.35, linewidth = 0.8) +
+  geom_boxplot(aes(y = -0.08), width = 0.06, alpha = 0.5, outlier.shape = NA, color = "black") +
+  geom_jitter(aes(y = -0.08), height = 0.02, size = 2.2, alpha = 0.85) +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "gray40") +
+  scale_fill_manual(values = c("Deep" = "#2b7bba", "Rocky" = "#d95f02")) +
+  scale_color_manual(values = c("Deep" = "#2b7bba", "Rocky" = "#d95f02")) +
+  labs(
+    title = "Linear Discriminant Analysis (LDA) of Plant Functional Traits",
+    subtitle = "Separation of species according to preferred ecosite (F = 7.90, p = 0.0071)",
+    x = "Linear Discriminant 1 (LD1)",
+    y = "Density",
+    fill = "Preferred Ecosite",
+    color = "Preferred Ecosite"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "top")
+
+print(p1)
+
+# CLASSIFICATION OF LOADINGS IN LD1 (PLANT TRAITS)
+vars_x <- plant_traits_log %>%
+  dplyr::select(log_LA, `LDMC (mg/g)`, log_SLA, `Height (cm)`, log_SM)
+
+loadings_df <- data.frame(
+  Trait = c("Leaf Area (log10 LA)", "LDMC (mg/g)", "Specific Leaf Area (log10 SLA)", "Height (cm)", "Seed Mass (log10 SM)"),
+  Correlation = as.numeric(cor(vars_x, plant_traits_log$LD1))
+)
+
+p2 <- ggplot(loadings_df, aes(x = reorder(Trait, Correlation), y = Correlation, fill = Correlation > 0)) +
+  geom_col(width = 0.65, color = "black", alpha = 0.85) +
+  geom_hline(yintercept = 0, color = "black", linewidth = 0.6) +
+  coord_flip() +
+  scale_fill_manual(
+    values = c("FALSE" = "#2b7bba", "TRUE" = "#d95f02"),
+    labels = c("Associated with Deep", "Associated with Rocky"),
+    name = "Direction"
+  ) +
+  ylim(-1, 1) +
+  labs(
+    title = "Structure Loadings on LD1",
+    subtitle = "Pearson correlation between functional traits and LD1 scores",
+    x = NULL,
+    y = "Correlation with LD1 (r)"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "top")
+
+print(p2)
+```

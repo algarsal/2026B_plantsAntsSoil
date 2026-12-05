@@ -1,0 +1,198 @@
+---
+title: "Principal Components Analysis (PCA) for Plants Species"
+author: "Celia"
+format: html
+editor: visual
+---
+
+### Principal Component Analysis
+
+In this multivariate analysis, we have several individuals, each one with several variables that describe them. In a data frame, each individual belongs to a row, and each variable (also known as dimension) belongs to a column.
+
+A Principal Component (PC) is a variable that is created by linear combination of different original variables (such as LA, SLA, SM...). Principal Components are listed by order of importance, depending on their number:
+
+PCI \> PCII \> PCIII \> PCIV...
+
+It is important to notice that linear combination for PCI is never correlated to linear combination for PCII, since both PCI and PCII are perpendicular to each other.
+
+The objective of a PCA is to explain the data with less variables than those in the original data.
+
+#### Plant Species (*plant_species* spreadsheet)
+
+- Columns: 132 dimensions (plant species)
+
+- Rows: 21 individuals (plots, in two different ecosites: A and B)
+
+With this data frame, we can see how different are the two ecosites according to the plant species they contain.
+
+#### Plant Traits (*plant_traits* spreadsheet)
+
+- Columns: 5 dimensions (plant traits: LA, LMDC, SLA, H, SM)
+
+- Rows: 50 individuals (plant species). Notice that, although 132 species where surveyed, only traits for the most important ones (50) were measured.
+
+  With this data frame, we can see how different are each plant species according to the traits they have.
+
+  ### Importing Data
+
+```{r}
+# install.packages('readxl')
+# install.packages('here')
+
+library(readxl) #readxl contains the function read.xlsx
+library(here)   #here indicates R that the file is in the working directory
+
+# Create two data frames: One for the plant species and other for the plant traits. The argument "skip" is used to avoid the header on each spreadsheet.
+
+plant_species <- read_xlsx(here("raw_data.xlsx"), sheet = "plant_species", skip = 1)
+plant_traits  <- read_xlsx(here("raw_data.xlsx"), sheet = "plant_traits", skip = 1)
+
+
+# Installing tydiverse, which will be useful for manipulating data
+
+# install.packages(c("dplyr", "tydir", "ggplot2", "tibble"), dependencies = TRUE)
+library('tidyr')
+library('dplyr')
+library('ggplot2')
+library('tibble')
+```
+
+### PCA for Plant Species
+
+Before the analysis, it is needed to transform some values, since PCA only admits numeral values:
+
+```{r}
+species <- plant_species %>%
+  column_to_rownames(var = 'Plot')
+
+# with the function column_to_rownames, variables from the first column will not be considered as variables, but as names for each row.
+```
+
+We can see that most part of cells have a value of 0, since most part of the plants are only found in one or two plots. That means that if we make an analysis with this raw data, two plots that are actually different from each other would be considered similar just because both of them have a lot of 0 values.
+
+That is why standarization is required, by using "scale".
+
+```{r}
+species_standarized <- as.data.frame(scale(species))
+```
+
+Now PC for plant species can be calculated, using the function "prcomp".
+
+```{r}
+pca_species <- prcomp(species_standarized, center = TRUE, scale. = FALSE)
+summary(pca_species)
+
+# "scale. = FALSE", since all the values have already been standarized by the Hellinger method
+
+
+```
+
+"Summary()" is used to get a summary of PCA, so we can see the standard deviation and the proportion of variance for each component. Standard deviations are stored in "sdev".
+
+```{r}
+pca_species$sdev
+```
+
+Finally, total variance can be calculated:
+
+```{r}
+sum((pca_species$sdev)^2)
+```
+
+In this case, we see that the total variance is 21, which is equal to the number of standardised variables (21 variables). This is because for standardised data, the variance of each standardised variable is 1.
+
+A total of 21 Principal Components have been calculated, but not all of them are going to be used. To decide which Principal Components are actually relevant, a graph using "screeplot()" is made.
+
+```{r}
+screeplot(pca_species, type = "lines")
+```
+
+By looking at the scree plot, we can assume that the only significantly relevant PC are the first two ones.
+
+All Principal Components are stored in a dataframe called "rotation", where each column belongs to a PC. The rows indicate the variables each PC is calculated from, being the "loadings" (Z values) the "importance" given to each variable. In fact, all principal components are calculated by multiplying the value of each variable and the value of its loading.
+
+Analyzing the loadings from the PC1 and PC2 is useful for determining which variables are most important for each one.
+
+```{r}
+pca_species$rotation[,1] # PC1
+pca_species$rotation[,2] # PC2
+```
+
+##### SCATTERPLOT FOR PLANT SPECIES
+
+A plot of the first two principal components can be made by using variable "x", which is a matrix containing a PC per column.
+
+```{r}
+plot(pca_species$x[,1],pca_species$x[,2], xlab = 'PC1', ylab = 'PC2') # make a scatterplot
+text(pca_species$x[,1],pca_species$x[,2], labels = rownames(species), cex = 0.7, pos = 4, col = "red") # add labels
+```
+
+### PCA for Plant Traits
+
+Before the analysis, it is needed to transform some values, since PCA only admits numeral values:
+
+```{r}
+traits <- plant_traits %>%
+  column_to_rownames(var = 'Species')
+
+#we do the same as for "plant species".
+```
+
+Data must be transformed to suit the analysis. Logarithms are used to make data symmetrical. Only LMCD is already a symmetrical variable, since it has homogeneous values thought all the data frame, while the other variables have huge values for some plants, and very little values for other plants. That makes data asymmetrical, so we have to apply logarithmic transformation.
+
+A new data frame, called " traits_log" is going to be created, containing all the transformed values.
+
+```{r}
+
+# Column names from the data frame are indicated here:
+
+colnames(traits) <- c("LA", "LDMC", "SLA", "Height", "SM") 
+
+
+  traits$LA_log     <- log10(traits$LA)
+  traits$SLA_log    <-  log10(traits$SLA)
+  traits$Height_log <- log10(traits$Height)
+  traits$SM_log     <-  log10(traits$SM)
+  
+  
+  # A new data frame with the transformed values is created:
+  
+  traits_log <- traits[, c("LA_log", "LDMC", "SLA_log", "Height_log", "SM_log")]
+```
+
+After obtaining the transformed numerical values, PCA for plant traits can be performed:
+
+```{r}
+pca_traits <- prcomp(traits_log, center = TRUE, scale. = TRUE)
+summary(pca_traits)
+
+# in this case, 'scale. = TRUE' is written, since all variables have different units, so we need standarization.
+```
+
+```{r}
+pca_traits$sdev
+```
+
+```{r}
+sum((pca_traits$sdev)^2)
+```
+
+Again, we can observe than the total variance is 5, because the number of standardized variables (number of plant traits analyzed) is also 5.
+
+```{r}
+screeplot(pca_traits, type = "lines")
+```
+
+By looking at the scree plot, we can assume that the only significantly relevant PC are the first two ones.
+
+```{r}
+pca_traits$rotation[,1] # PC1
+pca_traits$rotation[,2] # PC2
+```
+
+##### SCATTERPLOT FOR PLANT TRAITS
+
+```{r}
+plot(pca_traits$x[,1],pca_traits$x[,2], xlab = 'PC1', ylab = 'PC2') # make a scatterplot
+text(pca_traits$x[,1],pca_traits$x[,2], labels = rownames(traits_log), cex = 0.7, pos = 4, col = "red") # add labels
+```
