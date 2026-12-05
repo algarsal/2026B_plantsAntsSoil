@@ -5,7 +5,7 @@ format: html
 editor: visual
 ---
 
-### Principal Component Analysis
+# Introduction
 
 In this multivariate analysis, we have several individuals, each one with several variables that describe them. In a data frame, each individual belongs to a row, and each variable (also known as dimension) belongs to a column.
 
@@ -17,7 +17,7 @@ It is important to notice that linear combination for PCI is never correlated to
 
 The objective of a PCA is to explain the data with less variables than those in the original data.
 
-#### Plant Species (*plant_species* spreadsheet)
+## Plant Species (*plant_species* spreadsheet)
 
 - Columns: 132 dimensions (plant species)
 
@@ -25,7 +25,7 @@ The objective of a PCA is to explain the data with less variables than those in 
 
 With this data frame, we can see how different are the two ecosites according to the plant species they contain.
 
-#### Plant Traits (*plant_traits* spreadsheet)
+## Plant Traits (*plant_traits* spreadsheet)
 
 - Columns: 5 dimensions (plant traits: LA, LMDC, SLA, H, SM)
 
@@ -33,7 +33,7 @@ With this data frame, we can see how different are the two ecosites according to
 
   With this data frame, we can see how different are each plant species according to the traits they have.
 
-  ### Importing Data
+  # Importing Data
 
 ```{r}
 # install.packages('readxl')
@@ -58,7 +58,7 @@ library('tibble')
 library('ggrepel')
 ```
 
-### PCA for Plant Species
+# PCA for Plant Species
 
 Before the analysis, it is needed to transform some values, since PCA only admits numeral values:
 
@@ -83,6 +83,7 @@ Now PC for plant species can be calculated, using the function "prcomp".
 # Perform PCA
 pca_species <- prcomp(species_standarized, center = TRUE, scale. = FALSE)
 ```
+
 "scale. = FALSE" is written, since all the values have already been standardized
 
 "Summary()" is used to get a summary of PCA, so we can see the standard deviation and the proportion of variance for each component. Standard deviations are stored in "sdev".
@@ -99,6 +100,20 @@ sum((pca_species$sdev)^2)
 
 In this case, we see that the total variance is 132, which is equal to the number of standardised variables (132 variables). This is because for standardrized data, the variance of each standardrized variable is 1.
 
+## Loadings
+
+All Principal Components are stored in a dataframe called "rotation", where each column belongs to a PC. The rows indicate the variables each PC is calculated from, being the "loadings" (Z values) the "importance" given to each variable. In fact, all principal components are calculated by multiplying the value of each variable and the value of its loading.
+
+Analyzing the loadings from the PC1 and PC2 is useful for determining which variables are most important for each one.
+
+```{r}
+pca_species$rotation[,1] # PC1
+pca_species$rotation[,2] # PC2
+pca_species$rotation[,3] # PC3
+```
+
+## Scree Plot
+
 A total of 21 Principal Components have been calculated, but not all of them are going to be used. To decide which Principal Components are actually relevant, a graph using "screeplot()" is made.
 
 ```{r fig-plant_species}
@@ -111,18 +126,12 @@ fviz_eig(pca_species, addlabels = TRUE, barfill = "steelblue", barcolor = "black
 
 ```
 
-By looking at the scree plot, we can consider all principal components until the number nine are relevant.
+By looking at the scree plot, we can consider all principal components until the number nine are relevant. However, since we can only use two, the first two components are selected for the following analyses.
 
-All Principal Components are stored in a dataframe called "rotation", where each column belongs to a PC. The rows indicate the variables each PC is calculated from, being the "loadings" (Z values) the "importance" given to each variable. In fact, all principal components are calculated by multiplying the value of each variable and the value of its loading.
+## Contribution of each Principal Component
 
-Analyzing the loadings from the PC1 and PC2 is useful for determining which variables are most important for each one.
+By this plot, we can evaluate the contribution of each principal component to the total data.
 
-```{r}
-pca_species$rotation[,1] # PC1
-pca_species$rotation[,2] # PC2
-```
-
-#### PLOT FOR SHOWING THE CONTRIBUTION OF EACH PRINCIPAL COMPONENT
 ```{r}
 cor_mat <- sweep(pca_species$rotation, 2, pca_species$sdev, `*`)
 
@@ -152,7 +161,6 @@ df_burbujas$magnitud <- abs(df_burbujas$correlacion)
 
 df_burbujas <- df_burbujas[df_burbujas$componente %in% levels(df_burbujas$componente)[1:5], ]
 ```
-
 
 ```{r}
 #| fig-height: 15
@@ -193,8 +201,10 @@ ggplot(df_burbujas, aes(x = componente, y = variable)) +
   )
 ```
 
+## 
 
-### BIPLOT FOR PLANT SPECIES
+## Biplot for Plant Species
+
 ```{r fig-biplot}
 #| fig-cap: PCA Biplot. Samples colored by species. With variable loadings (arrows). For the first principal component (PC1) a density plot helps to see the species separation. 
 #| fig-height: 12
@@ -305,9 +315,9 @@ p_combined <- p_pca / p_density + plot_layout(heights = c(9, 3))
 p_combined
 ```
 
+### 
 
-
-### PCA for Plant Traits
+# PCA for Plant Traits
 
 Before the analysis, it is needed to transform some values, since PCA only admits numeral values:
 
@@ -359,6 +369,15 @@ sum((pca_traits$sdev)^2)
 
 Again, we can observe than the total variance is 5, because the number of standardized variables (number of plant traits analyzed) is also 5.
 
+## Loadings
+
+```{r}
+pca_traits$rotation[,1] # PC1
+pca_traits$rotation[,2] # PC2
+```
+
+## Scree Plot
+
 ```{r fig-plant_traits}
 #| fig-cap: Explained variance by Principal Components. 
 
@@ -371,12 +390,8 @@ fviz_eig(pca_traits, addlabels = TRUE, barfill = "steelblue", barcolor = "black"
 
 By looking at the screeplot, we can assume that the only significantly relevant PC are the first two ones.
 
-```{r}
-pca_traits$rotation[,1] # PC1
-pca_traits$rotation[,2] # PC2
-```
+## Contribution of each Principal Component
 
-#### PLOT FOR SHOWING THE CONTRIBUTION OF EACH PRINCIPAL COMPONENT
 ```{r}
 cor_mat <- sweep(pca_traits$rotation, 2, pca_traits$sdev, `*`)
 
@@ -406,7 +421,6 @@ df_burbujas$magnitud <- abs(df_burbujas$correlacion)
 
 df_burbujas <- df_burbujas[df_burbujas$componente %in% levels(df_burbujas$componente)[1:5], ]
 ```
-
 
 ```{r}
 #| fig-height: 15
@@ -447,8 +461,8 @@ ggplot(df_burbujas, aes(x = componente, y = variable)) +
   )
 ```
 
+## Variable contributions to Principal Component
 
-### PLOT FOR PLANT TRAITS
 ```{r fig-var}
 #| fig-cap: Variable contributions to Principal Components. 
 
@@ -459,6 +473,8 @@ fviz_pca_var(pca_traits,
   repel = TRUE)
 
 ```
+
+## Biplot for Plant Traits
 
 ```{r fig-biplot-traits}
 #| fig-cap: PCA Biplot of plant traits. Species grouped by PC1 sign, with variable loadings (arrows). For PC1 a density plot helps to see the group separation.
@@ -547,4 +563,3 @@ p_density_traits <- ggplot(pca_traits_df, aes(x = PC1, color = Group, fill = Gro
 p_combined_traits <- p_pca_traits / p_density_traits + plot_layout(heights = c(9, 3))
 p_combined_traits
 ```
-
