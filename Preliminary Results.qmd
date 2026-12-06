@@ -29,6 +29,8 @@ Their data consist on a total of five data frames:
 
   - Leaf Area (LA) is related to regulation of temperature and water use efficiency (WUE) during photosynthesis.
 
+- Ant species: All ant species found in the two different ecosites (A and B)
+
 - Ants traits: Ants are used as ecological indicators, because they respond to environmental changes and represent other taxa.
 
   - Weber’s length (WL) → indicative of ant body size → related to ant metabolism and thermal tolerance.
@@ -53,6 +55,12 @@ Their data consist on a total of five data frames:
 
   - Vegetation height
 
+  - Ecosite
+
+  - Plant Species Richness
+
+  - Ant Species Richness
+
 They measured these variables in two different ecosites: Deep and Rocky. With this raw data, they perfomed the following analyses:
 
 - ANOVA: To check for differences between ecosites. \*Litter cover was log transformed.
@@ -64,10 +72,10 @@ First the checked the assumptions by Shapiro – Wilk normality test (normality 
 - Grime’s CSR ecological strategies for each plot based on plant leaf traits. They obtain CSR values for each plant species.
 
   ## Objectives and hypotheses
-  
+
   - To study the distribution of plant species among the whole grassland habitat, checking if there are some differences between the two ecosites.
   - To know how traits vary according to different plant species.
-   - To study the distribution of ant species among the whole grassland habitat, checking if there are some differences between the two ecosites.
+  - To study the distribution of ant species among the whole grassland habitat, checking if there are some differences between the two ecosites.
   - To know how traits vary according to different ant species.
   - How functional traits from both plants and ants relate to the communities structure.
   - How environmental variables influence plants and ants traits.
@@ -79,7 +87,23 @@ First the checked the assumptions by Shapiro – Wilk normality test (normality 
 
 We perform three types of different multivariate analysis: Principal Components Analyses (PCA), Non-metric Multidimensional Scaling (NMDS) and Linear Discriminant Analysis (LDA), applying them to three different type of data: Plants, Ants and Environmental Variables.
 
+The raw data that we used is structured in five spreadsheet, according to the five types mentioned in the introduction:
+
+- *plant_species*
+
+- *plant_traits*
+
+- *ant_species*
+
+- *ant_traits*
+
+- *environmental_variables*
+
 ### PCA for Plants
+
+We apply PCA for two data sets: *plant_species* and *plant_traits.* Data from both data sets were first transformed in order to work with standardized values.
+
+Too see all the process, please see the document called "Principal Components Analysis (PCA) for Plants Species".
 
 ### PCA for Ants
 
@@ -90,6 +114,10 @@ We perform three types of different multivariate analysis: Principal Components 
 ### LDA for Environmental Variables
 
 ### LDA for Plants
+
+Plant species can be classified by their traits, so we can establish different groups of species, to see how their distribute among the grassland habitat.
+
+Too see all the process, please see the document called "All Discriminant Analyses", in the section "Type of plants species according to their traits".
 
 ### LDA for Ants
 

@@ -1,5 +1,5 @@
 ---
-title: "NMDS Analysis"
+title: "NMDS Analysis for Plant Species"
 author: "Eleni"
 format: html
 editor: visual
@@ -186,7 +186,7 @@ aggregate(variables, by = list(Ecosite = group), FUN = mean)
 #Run Linear Discriminant Analysis
 
 ```{r}
-install.packages('MASS')
+# install.packages('MASS')
 library('MASS')
 lda_result <- lda(group ~ ., data = variables)
 lda_result
