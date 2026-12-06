@@ -183,7 +183,7 @@ abline(h = 0.2, lty = 2, col = "red")
 
 # 5. Ordination Fit (Shepard Plot)
 
-Following  the method from the paper (Mugnai et al., 2021), stress values below 0.20 indicate a usable 2D representation. Our 2-axis solution yields a stress of **`r round(nmds$stress, 3)`**.
+Following the method from the paper (Mugnai et al., 2021), stress values below 0.20 indicate a usable 2D representation. Our 2-axis solution yields a stress of **`r round(nmds$stress, 3)`**.
 
 ```{r}
 #| label: fig-shepard
@@ -334,8 +334,6 @@ Ant species composition across the 21 sampling plots separated clearly into two 
 Group A plots (left side of the ordination) were characterized by higher occurrences of *Formica cunicularia*, *Lasius psammophilus*, *Lasius paralienus*, and *Myrmica* species 1, alongside higher ant species richness and sugar-feeding taxa. Conversely, Group B plots (right side) were dominated by *Plagiolepis pygmaea*, *Messor capitatus*, and *Tetramorium* species 2, reflecting a shift toward granivorous (seed-harvesting) ants in rocky habitats.
 
 Linear Discriminant Analysis (LDA) of the standardized environmental variables further confirmed strong abiotic separation between the two soil ecosites along the first discriminant axis (LD1). Deep (A) and Rocky (B) plots were primarily distinguished by differences in soil depth, herb coverage, and litter coverage, with leave-one-out cross-validation confirming 90.5% classification accuracy across the 21 plots. Note that because neighbouring plots (e.g., A_2_0 through A_2_8) were sampled along transects, minor spatial autocorrelation may be present when interpreting both the ordination and classification results.
-
-
 
 # 10. Session Information
 
