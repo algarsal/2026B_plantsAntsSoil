@@ -21,7 +21,7 @@ Keep this `.qmd` file and `raw_data.xlsx` in the **same folder**.
 `skip = 1` is necessary because the first row in each Excel sheet is a description, not column names.
 
 ```{r}
-file <- "raw_data_backup.xlsx"
+file <- "raw_data.xlsx"
 plants_raw <- read_excel(file, sheet = "plant_species", skip = 1)
 env_raw <- read_excel(file, sheet = "envoronmental_var", skip = 1)
 
@@ -186,6 +186,8 @@ aggregate(variables, by = list(Ecosite = group), FUN = mean)
 #Run Linear Discriminant Analysis
 
 ```{r}
+install.packages('MASS')
+library('MASS')
 lda_result <- lda(group ~ ., data = variables)
 lda_result
 lda_result$scaling
