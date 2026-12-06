@@ -109,11 +109,13 @@ Too see all the process, please see the document called "Principal Components An
 
 ### NDMS for Plants
 
+Nonmetric Multidimensional Scaling analysis was carried out in order to examine differences in plant community composition between Deep and Rocky ecosites and the relationship to environmental variables.
+
+For full analysis refer to " NMDS for Plant Species"
+
 ### NMDS for Ants
 
-We apply NMDS and Linear Discriminant Analysis (LDA) to three data sets: *ant_species*, *ant_traits*, and *environmental_var*.
-
-Data from *environmental_var* were first standardized (`scale`) prior to analysis, while untransformed incidence records were used with Bray-Curtis dissimilarity for NMDS (`metaMDS`), PERMANOVA (`adonis2`), and trait/environmental vector fitting (`envfit`).
+Nonmetric Multidimensional Scaling analysis was carried out in order to examine differences in ant community composition between Deep and Rocky ecosites and the relationship to environmental variables.
 
 To see the full process, please see the documents called *"NMDS Analyses for Ant Species"*.
 
