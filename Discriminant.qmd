@@ -16,15 +16,179 @@ library('MASS')
 
 From our data, we can perform the following classifications.
 
-#### 1. Type of Ecosite (Deeply or Rocky) according to its environmetal variables
+#### 1. Type of Ecosite (Deep or Rocky) according to its environmental variables
 
 With *environmental_var*
 
-##### Importing Data
+##### Importing and preparing the environmental data
+
+We first load the environmental dataset from the Excel workbook, inspect its structure, and standardize the seven continuous predictors so that variables measured on different scales (such as percentages, centimetres, and species counts) can be compared directly.
 
 ```{r}
+#| label: env-lda-import
 
+library('readxl')
+library('dplyr')
+library('here')
+library('ggplot2')
+
+env_data <- read_xlsx(here("raw_data.xlsx"), sheet = "envoronmental_var", skip = 1)
+
+# Clean column names for formula compatibility and set Ecosite as a two-level factor
+env_clean <- env_data %>%
+  dplyr::transmute(
+    Plot          = Plot,
+    Ecosite       = factor(Ecosite, levels = c("Deep", "Rocky")),
+    Microrelief   = as.numeric(`Microrelief (cm)`),
+    Herb_cover    = as.numeric(`Herb coverage (%)`),
+    Litter_cover  = as.numeric(`Litter coverage (%)`),
+    Soil_depth    = as.numeric(`Soil depth (cm)`),
+    Veg_height    = as.numeric(`Vegetation height (cm)`),
+    Plant_rich    = as.numeric(`Plant species richness`),
+    Ant_rich      = as.numeric(`Ant species richness`)
+  )
+
+stopifnot(!anyNA(env_clean))
+table(env_clean$Ecosite)
 ```
+
+##### 1. Fit the linear discriminant analysis
+
+We fit an LDA model using all seven abiotic and biotic plot variables to classify the 21 sampling plots into Deep ($n = 10$) and Rocky ($n = 11$) ecosites, assigning equal prior probabilities (`prior = c(0.5, 0.5)`).
+
+```{r}
+#| label: env-lda-model
+
+# Standardize predictors (mean = 0, SD = 1) so discriminant coefficients are comparable
+env_predictors <- c("Microrelief", "Herb_cover", "Litter_cover",
+                    "Soil_depth", "Veg_height", "Plant_rich", "Ant_rich")
+
+env_scaled <- env_clean
+env_scaled[env_predictors] <- scale(env_scaled[env_predictors])
+
+env_formula <- Ecosite ~ Microrelief + Herb_cover + Litter_cover +
+  Soil_depth + Veg_height + Plant_rich + Ant_rich
+
+env_lda <- MASS::lda(env_formula, data = env_scaled, prior = c(0.5, 0.5))
+
+# Extract LD1 scores and orient the axis so Rocky plots have the higher mean
+env_scaled$LD1 <- predict(env_lda)$x[, "LD1"]
+env_group_means <- tapply(env_scaled$LD1, env_scaled$Ecosite, mean)
+if (env_group_means["Rocky"] < env_group_means["Deep"]) {
+  env_scaled$LD1 <- -env_scaled$LD1
+}
+
+# Display group means (unscaled) and standardized discriminant coefficients
+env_means_raw <- env_clean %>%
+  group_by(Ecosite) %>%
+  summarise(across(all_of(env_predictors), mean), .groups = "drop")
+knitr::kable(env_means_raw, digits = 2, caption = "Mean environmental values per ecosite.")
+
+round(env_lda$scaling, 3)
+```
+
+Deep plots are characterized by substantially deeper soils (mean 12.14 cm vs. 6.20 cm) and denser herbaceous cover (90.9% vs. 56.5%), whereas Rocky plots exhibit higher litter coverage (27.2% vs. 8.9%) and slightly higher plant species richness. Because there are two ecosite categories, the analysis produces a single discriminant axis (`LD1`) that captures 100% of the between-group separation.
+
+##### 2. Visualise ecosite separation along LD1
+
+```{r}
+#| label: fig-env-lda-scores
+#| fig-cap: "Distribution of sampling plots along the first linear discriminant axis (LD1) by soil ecosite."
+#| fig-width: 7.5
+#| fig-height: 4.5
+
+ecosite_colours <- c(Deep = "#2b7bba", Rocky = "#d95f02")
+
+ggplot(env_scaled, aes(x = LD1, fill = Ecosite, colour = Ecosite)) +
+  geom_density(alpha = 0.30, linewidth = 0.8) +
+  geom_boxplot(aes(y = -0.06, group = Ecosite), width = 0.05,
+               alpha = 0.55, outlier.shape = NA, colour = "black") +
+  geom_jitter(aes(y = -0.06), height = 0.015, size = 2.6, alpha = 0.9) +
+  geom_vline(xintercept = 0, linetype = "dashed", colour = "grey40") +
+  scale_fill_manual(values = ecosite_colours) +
+  scale_colour_manual(values = ecosite_colours) +
+  labs(
+    title = "Linear Discriminant Analysis (LDA) of Plot Environmental Variables",
+    subtitle = "Complete separation of Deep (n = 10) and Rocky (n = 11) ecosites along LD1",
+    x = "Linear discriminant score (LD1)",
+    y = "Density",
+    fill = "Ecosite",
+    colour = "Ecosite"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "top")
+```
+
+Unlike the species trait models below, the environmental variables produce a sharp separation between the two groups along `LD1`: Deep plots cluster tightly on the negative side (`LD1 < 0`), while Rocky plots cluster on the positive side (`LD1 > 0`).
+
+##### 3. Identify the environmental drivers of LD1
+
+To evaluate which variables contribute most strongly to the discriminant axis without distortion from multicollinearity among predictors, we compute the Pearson structure correlations (*r*) between each environmental variable and the `LD1` scores.
+
+```{r}
+#| label: fig-env-lda-loadings
+#| fig-cap: "Structure loadings (Pearson correlation with LD1) for each environmental variable."
+#| fig-width: 7.5
+#| fig-height: 4.5
+
+env_labels <- c(
+  Microrelief  = "Microrelief (cm)",
+  Herb_cover   = "Herb coverage (%)",
+  Litter_cover = "Litter coverage (%)",
+  Soil_depth   = "Soil depth (cm)",
+  Veg_height   = "Vegetation height (cm)",
+  Plant_rich   = "Plant species richness",
+  Ant_rich     = "Ant species richness"
+)
+
+env_loadings <- data.frame(
+  Variable = env_labels[env_predictors],
+  Correlation = as.numeric(cor(env_clean[env_predictors], env_scaled$LD1))
+)
+
+ggplot(env_loadings, aes(x = reorder(Variable, Correlation), y = Correlation,
+                         fill = Correlation > 0)) +
+  geom_col(width = 0.65, colour = "black", alpha = 0.85) +
+  geom_hline(yintercept = 0, colour = "black", linewidth = 0.6) +
+  coord_flip() +
+  scale_fill_manual(
+    values = c("FALSE" = "#2b7bba", "TRUE" = "#d95f02"),
+    labels = c("Associated with Deep", "Associated with Rocky"),
+    name = "Direction"
+  ) +
+  ylim(-1, 1) +
+  labs(
+    title = "Environmental Structure Loadings on LD1",
+    subtitle = "Pearson correlation between plot variables and LD1 scores",
+    x = NULL,
+    y = "Correlation with LD1 (r)"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "top")
+```
+
+Herbaceous cover (*r* = −0.83) and soil depth (*r* = −0.74) showed the strongest negative correlations with `LD1`, defining the Deep soil plots. Conversely, litter coverage (*r* = +0.69) and microrelief (*r* = +0.34) correlated positively with `LD1`, characterizing the Rocky soil plots.
+
+##### 4. Validate classification accuracy
+
+Finally, we evaluate predictive accuracy using leave-one-out cross-validation (`CV = TRUE`), where each plot is classified using a model trained on the remaining 20 plots.
+
+```{r}
+#| label: env-lda-cv
+
+env_cv <- MASS::lda(env_formula, data = env_scaled,
+                    prior = c(0.5, 0.5), CV = TRUE)
+
+env_confusion <- table(Actual = env_scaled$Ecosite,
+                       Predicted = env_cv$class)
+knitr::kable(env_confusion, caption = "Leave-one-out cross-validation confusion matrix.")
+
+env_accuracy <- mean(env_cv$class == env_scaled$Ecosite)
+baseline_acc <- max(table(env_scaled$Ecosite)) / nrow(env_scaled)
+round(100 * c(LDA_Accuracy = env_accuracy, Null_Baseline = baseline_acc), 1)
+```
+
+Leave-one-out cross-validation correctly classified 19 of the 21 plots (**90.5% accuracy**, compared to a 52.4% null baseline), misclassifying only one Deep plot and one Rocky plot. Overall, abiotic plot conditions—primarily herb cover, soil depth, and litter accumulation—strongly differentiate Deep and Rocky ecosites, whereas species-level morphological traits show much greater overlap between habitats.
 
 #### 2. Types of ants species according to their traits
 

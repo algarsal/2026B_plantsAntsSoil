@@ -327,78 +327,7 @@ title = "Ecosite", bty = "n")
 }
 ```
 
-# 9. Discriminant Analysis of Environmental Variables
-
-To test how well the environmental variables distinguish between Deep (`A`) and Rocky (`B`) soil ecosites, we ran a Linear Discriminant Analysis (LDA) using `Ecosite` as the grouping variable.
-
-```{r}
-#| label: lda-env
-
-library(MASS)
-
-# Always reload fresh from raw env object so row deletion never runs twice
-if (!exists("env")) {
-  if (file.exists("dataEV.rdata")) load("dataEV.rdata")
-  if (file.exists(file.path("data", "dataEV.rdata"))) load(file.path("data", "dataEV.rdata"))
-}
-
-env_lda <- as.data.frame(env)
-colnames(env_lda) <- trimws(as.character(unlist(env_lda[1, ])))
-env_lda <- env_lda[-1, ]
-rownames(env_lda) <- trimws(env_lda$Plot)
-env_lda$Plot <- NULL
-
-# Force all variables except Ecosite to numeric
-for (col in names(env_lda)) {
-  if (col == "Ecosite") {
-    env_lda[[col]] <- as.factor(trimws(env_lda[[col]]))
-  } else {
-    env_lda[[col]] <- as.numeric(as.character(env_lda[[col]]))
-  }
-}
-
-# Standardize numeric predictors
-env_scaled <- env_lda
-num_cols <- sapply(env_scaled, is.numeric)
-env_scaled[num_cols] <- scale(env_scaled[num_cols])
-
-# Fit LDA model
-lda_fit <- lda(Ecosite ~ ., data = env_scaled)
-lda_fit
-
-# Leave-one-out cross-validation accuracy
-lda_cv <- lda(Ecosite ~ ., data = env_scaled, CV = TRUE)
-conf_mat <- table(Actual = env_scaled$Ecosite, Predicted = lda_cv$class)
-conf_mat
-
-accuracy <- sum(diag(conf_mat)) / sum(conf_mat)
-round(accuracy * 100, 1)
-```
-
-```{r}
-#| label: fig-lda-env
-#| fig-cap: "Distribution of plots along the first linear discriminant axis (LD1) by soil ecosite."
-#| fig-width: 7
-#| fig-height: 4
-
-# Project plots onto LD1 and plot separation
-lda_pred <- predict(lda_fit)
-ld1_df <- data.frame(
-  Plot = rownames(env_scaled),
-  Ecosite = env_scaled$Ecosite,
-  LD1 = lda_pred$x[, 1]
-)
-
-boxplot(LD1 ~ Ecosite, data = ld1_df,
-        col = c("tomato", "steelblue"),
-        main = "Linear Discriminant Analysis (LD1) by Ecosite",
-        xlab = "Soil Ecosite", ylab = "LD1 Score")
-stripchart(LD1 ~ Ecosite, data = ld1_df,
-           vertical = TRUE, method = "jitter",
-           pch = 19, add = TRUE)
-```
-
-# 10. Summary of Results
+# 9. Summary of Results
 
 Ant species composition across the 21 sampling plots separated clearly into two distinct clusters corresponding to Deep (Group A) and Rocky (Group B) ecosites in the 2D NMDS ordination (stress = 0.116). PERMANOVA confirmed that community composition differed significantly between groups A and B (R² = 0.265, F = 6.85, p = 0.001), while multivariate dispersion did not differ significantly between groups (p = 0.190), demonstrating that the observed divergence reflects genuine shifts in community composition rather than unequal group variance.
 
@@ -408,7 +337,7 @@ Linear Discriminant Analysis (LDA) of the standardized environmental variables f
 
 
 
-# 11. Session Information
+# 10. Session Information
 
 ```{r}
 #| label: session
