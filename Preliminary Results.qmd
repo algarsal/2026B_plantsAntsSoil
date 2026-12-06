@@ -107,6 +107,10 @@ Too see all the process, please see the document called "Principal Components An
 
 ### PCA for Ants
 
+We ran two principal component analyses in R. First, we used the ant_species sheet to compare the 21 field plots based on how many traps recorded each of the 23 ant species. We standardizd each species column across plots and colored the points by ecosite (Deep or Rocky). Second, we used the ant_traits sheet to compare the 23 species using three standardized body measurements: Weber’s length, head length and relative leg length. We plotted the first two components, using color to show diet and point shape to show behavior.
+
+Too see all the process, please see the document called "Principal Components Analysis (PCA) for Ants Species".
+
 ### NDMS for Plants
 
 Nonmetric Multidimensional Scaling analysis was carried out in order to examine differences in plant community composition between Deep and Rocky ecosites and the relationship to environmental variables.
@@ -135,7 +139,7 @@ Too see all the process, please see the document called "All Discriminant Analys
 
 ### LDA for Ants Traits
 
-Ant species can also be classified by their traits, so we can establish different groups of species, to see how their distribute among the grassland habitat.
+We assigned each ant species to the ecosite where it was recorded more often, using the average number of traps per plot that recorded it. We then used linear discriminant analysis to test whether Weber’s length, head length and relative leg length could predict a species’ ecosite group.
 
 Too see all the process, please see the document called "All Discriminant Analyses", in the section "2. Type of ants species according to their traits".
 
@@ -147,8 +151,4 @@ Too see all the process, please see the document called "All Discriminant Analys
 
 ## Bibliography
 
-Mugnai M, Frasconi Wendt C, Balzani P, Ferretti G, Dal Cin M, Masoni A,
-Frizzi F, Santini G, Viciani D, Foggi B, Lazzaro L. Small-scale drivers
-on plant and ant diversity in a grassland habitat through a multifaceted
-approach. PeerJ. 2021 Dec 24;9:e12517. doi: 10.7717/peerj.12517. PMID:
-35036118; PMCID: PMC8711281.
+Mugnai M, Frasconi Wendt C, Balzani P, Ferretti G, Dal Cin M, Masoni A, Frizzi F, Santini G, Viciani D, Foggi B, Lazzaro L. Small-scale drivers on plant and ant diversity in a grassland habitat through a multifaceted approach. PeerJ. 2021 Dec 24;9:e12517. doi: 10.7717/peerj.12517. PMID: 35036118; PMCID: PMC8711281.
