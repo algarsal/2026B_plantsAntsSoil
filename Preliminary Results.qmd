@@ -113,13 +113,17 @@ Too see all the process, please see the document called "Principal Components An
 
 ### LDA for Environmental Variables
 
-### LDA for Plants
+### LDA for Plants Traits
 
 Plant species can be classified by their traits, so we can establish different groups of species, to see how their distribute among the grassland habitat.
 
-Too see all the process, please see the document called "All Discriminant Analyses", in the section "Type of plants species according to their traits".
+Too see all the process, please see the document called "All Discriminant Analyses", in the section "3. Type of plants species according to their traits".
 
-### LDA for Ants
+### LDA for Ants Traits
+
+Ant species can also be classified by their traits, so we can establish different groups of species, to see how their distribute among the grassland habitat.
+
+Too see all the process, please see the document called "All Discriminant Analyses", in the section "2. Type of ants species according to their traits".
 
 ## Results
 
