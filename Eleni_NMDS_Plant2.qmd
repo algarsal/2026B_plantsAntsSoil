@@ -5,14 +5,6 @@ format: html
 editor: visual
 ---
 
-## Quarto
-
-Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
-
-## Running Code
-
-When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
-
 # 1. Load packages
 
 Install these packages once using `install.packages(c("readxl", "vegan"))` in the R console.
@@ -168,7 +160,9 @@ dispersion <- betadisper(bray, group = env$Ecosite)
 permutest(dispersion, permutations = 999)
 boxplot(dispersion, main = "Dispersion by Ecosite")
 ```
+
 # Discrimination Analysis for environmental variables
+
 ```{r}
 #Select the five environmental variables
 # Column names have spaces, so we select by column position.
@@ -188,20 +182,25 @@ group <- as.factor(env_raw$Ecosite)
 summary(variables)
 aggregate(variables, by = list(Ecosite = group), FUN = mean)
 ```
+
 #Run Linear Discriminant Analysis
+
 ```{r}
 lda_result <- lda(group ~ ., data = variables)
 lda_result
 lda_result$scaling
 
 ```
+
 # Calculate discriminant scores for each plot
+
 ```{r}
 lda_scores <- predict(lda_result)$x
 head(lda_scores)
 ```
 
 #Plot LDA scores for the two groups
+
 ```{r}
 plot(lda_scores[, 1], rep(0, nrow(variables)),
      col = as.numeric(group), pch = 19,
@@ -212,14 +211,16 @@ legend("topright", legend = levels(group),
 ```
 
 #Plot score distributions
+
 ```{r}
 par(mar =c (4,4,2,1) )
 MASS :: ldahist(data = lda_scores[, 1], g = group)
 ```
+
 #Compare predicted and actual Ecosite groups
+
 ```{r}
 predicted_group <- predict(lda_result)$class
 table(Actual = group, Predicted = predicted_group)
 mean(predicted_group == group) * 100  # Training accuracy (%)
 ```
-
