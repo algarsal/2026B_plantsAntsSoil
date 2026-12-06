@@ -9,7 +9,7 @@ editor: visual
 
 ## Introduction
 
-In previous studies on theses raw data, researchers from Italy and Czech Republic evaluate the differences between two types of ecosites (A and B, standing for Deep and Rocky, respectively) in italian grasslands, in order to evaluate if there are some significant differences on the plant (mainly herbaceous species) and ant diversity among the whole grassland habitat. They also evaluate how differences are influenced by the environment, by measuring the environmental variables), and plants communities have some kind of effect on ants communities.
+In previous studies on these raw data, researchers from Italy and Czech Republic evaluate the differences between two types of ecosites (A and B, standing for Deep and Rocky, respectively) in italian grasslands, in order to evaluate if there are some significant differences on the plant (mainly herbaceous species) and ant diversity among the whole grassland habitat. They also evaluate how differences are influenced by the environment, by measuring the environmental variables), and plants communities have some kind of effect on ants communities.
 
 **Their findings imply that small-scale monitoring is needed to effectively conserve priority habitats, especially for those that comprise multiple microhabitats.**
 
