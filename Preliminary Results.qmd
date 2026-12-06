@@ -103,7 +103,7 @@ The raw data that we used is structured in five spreadsheet, according to the fi
 
 We apply PCA for two data sets: *plant_species* and *plant_traits.* Data from both data sets were first transformed in order to work with standardized values.
 
-Too see all the process, please see the document called "Principal Components Analysis (PCA) for Plants Species".
+Too see all the process, please see the document called *Principal Components Analysis (PCA) for Plants Species*.
 
 ### PCA for Ants
 
@@ -115,13 +115,13 @@ Too see all the process, please see the document called "Principal Components An
 
 Nonmetric Multidimensional Scaling analysis was carried out in order to examine differences in plant community composition between Deep and Rocky ecosites and the relationship to environmental variables.
 
-For full analysis refer to " NMDS for Plant Species"
+For full analysis refer to *NMDS for Plant Species*.
 
 ### NMDS for Ants
 
 Nonmetric Multidimensional Scaling analysis was carried out in order to examine differences in ant community composition between Deep and Rocky ecosites and the relationship to environmental variables.
 
-To see the full process, please see the documents called *"NMDS Analyses for Ant Species"*.
+To see the full process, please see the documents called *NMDS Analyses for Ant Species*.
 
 ### LDA for Environmental Variables
 
@@ -129,19 +129,19 @@ We apply Linear Discriminant Analysis (LDA) to one data set: *environmental_var*
 
 Data from this data set were first transformed (`scale`) in order to work with standardized values prior to fitting `lda()` and running leave-one-out cross-validation.
 
-To see all the process, please see the document called *"All Linear Discriminant Analyses"*.
+To see all the process, please see the document called *All Linear Discriminant Analyses*, in the section ***1. Types of Ecosites (Deep or Rocky) according to its environmental variables.***
 
 ### LDA for Plants Traits
 
 Plant species can be classified by their traits, so we can establish different groups of species, to see how their distribute among the grassland habitat.
 
-Too see all the process, please see the document called "All Discriminant Analyses", in the section "3. Type of plants species according to their traits".
+Too see all the process, please see the document called *All Discriminant Analyses*, in the section ***3. Type of plants species according to their traits***.
 
 ### LDA for Ants Traits
 
 We assigned each ant species to the ecosite where it was recorded more often, using the average number of traps per plot that recorded it. We then used linear discriminant analysis to test whether Weber’s length, head length and relative leg length could predict a species’ ecosite group.
 
-Too see all the process, please see the document called "All Discriminant Analyses", in the section "2. Type of ants species according to their traits".
+Too see all the process, please see the document called "All Discriminant Analyses", in the section ***2. Type of ants species according to their traits***.
 
 ## Results
 
