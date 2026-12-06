@@ -111,11 +111,19 @@ Too see all the process, please see the document called "Principal Components An
 
 ### NMDS for Ants
 
-We apply NMDS and Linear Discriminant Analysis (LDA) to three data sets: *ant_species*, *ant_traits*, and *environmental_var*. Data from *environmental_var* were first standardized (`scale`) prior to analysis, while untransformed incidence records were used with Bray-Curtis dissimilarity for NMDS (`metaMDS`), PERMANOVA (`adonis2`), and trait/environmental vector fitting (`envfit`). To see the full process, please see the documents called *"NMDS Analyses for Ant Species"*.
+We apply NMDS and Linear Discriminant Analysis (LDA) to three data sets: *ant_species*, *ant_traits*, and *environmental_var*.
+
+Data from *environmental_var* were first standardized (`scale`) prior to analysis, while untransformed incidence records were used with Bray-Curtis dissimilarity for NMDS (`metaMDS`), PERMANOVA (`adonis2`), and trait/environmental vector fitting (`envfit`).
+
+To see the full process, please see the documents called *"NMDS Analyses for Ant Species"*.
 
 ### LDA for Environmental Variables
 
-We apply Linear Discriminant Analysis (LDA) to one data set: *environmental_var*. Data from this data set were first transformed (`scale`) in order to work with standardized values prior to fitting `lda()` and running leave-one-out cross-validation. To see all the process, please see the document called *"All Linear Discriminant Analyses"*.
+We apply Linear Discriminant Analysis (LDA) to one data set: *environmental_var*.
+
+Data from this data set were first transformed (`scale`) in order to work with standardized values prior to fitting `lda()` and running leave-one-out cross-validation.
+
+To see all the process, please see the document called *"All Linear Discriminant Analyses"*.
 
 ### LDA for Plants Traits
 
