@@ -1,0 +1,92 @@
+---
+title: "Data Adquisition, Analyses and Scientific Method in Life Sciences: Final Project"
+Team: "Celia Mata González, Mabelle El-Mekdad, Success Iziduh and Eleni Minousi"
+format: html
+editor: visual
+---
+
+# Plants and Ants Diversity in a Grassland Habitat: Multivariate Analyses
+
+## Introduction
+
+In previous studies on theses raw data, researchers from Italy and Czech Republic evaluate the differences between two types of ecosites (A and B, standing for Deeply and Rocky, respectively), in order to evaluate if there are some significant differences on the plant (mainly herbaceous species) and ant diversity among the whole grassland habitat. They also evaluate how differences are influenced by the environment, by measuring the environmental variables), and plants communities have some kind of effect on ants communities.
+
+**Their findings imply that small-scale monitoring is needed to effectively conserve priority habitats, especially for those that comprise multiple microhabitats.**
+
+Their data consist on a total of five data frames:
+
+- Plant species: All plant species found in the two different ecosites (A and B)
+
+- Plant traits: They are related with different environmental factors:
+
+  - Plant height (H) is related to competition for light
+
+  - Seeds mass (SM) is related to competition among seedlings and chances of establishment.
+
+  - Specific Leaf Area (SLA) is related to resource exploitation
+
+  - Leaf Dry Matter Content (LDMC) is related to environmental productivity and disturbance.
+
+  - Leaf Area (LA) is related to regulation of temperature and water use efficiency (WUE) during photosynthesis.
+
+- Ants traits: Ants are used as ecological indicators, because they respond to environmental changes and represent other taxa.
+
+  - Weber’s length (WL) → indicative of ant body size → related to ant metabolism and thermal tolerance.
+
+  - Head Length (HL) → indicative for ant diet preferences (granivorous have longer heads).
+
+  - Relative Leg Length (RLL) → leg length divided by the head length → related to body size and how ants perceive the environment.
+
+  - Diet preferences, related to resource availability
+
+  - Behaviour
+
+- Environmental Changes:
+
+  - Microrelief: Perpendicular distance in cm between lowest and highest ground points.
+
+  - Vegetation cover (%)
+
+  - Litter cover (%)
+
+  - Soil depth (cm)
+
+  - Vegetation height
+
+They measured these variables in two different ecosites: Deep and Rocky. With this raw data, they perfomed the following analyses:
+
+- ANOVA: To check for differences between ecosites. \*Litter cover was log transformed.
+
+First the checked the assumptions by Shapiro – Wilk normality test (normality of residuals), Bartlett test (homogeneity of variances) and Durbin-Watson (autocorrelated errors)
+
+- Welch One - way ANOVA (not assuming equal variances) for "vegetation cover (%)", since this variable does not fulfill all the assumptions by the Shapiro - WIld normality test.
+
+- Grime’s CSR ecological strategies for each plot based on plant leaf traits. They obtain CSR values for each plant species.
+
+  ## Objectives and hypotheses
+
+## Methods
+
+We perform three types of different multivariate analysis: Principal Components Analyses (PCA), Non-metric Multidimensional Scaling (NMDS) and Linear Discriminant Analysis (LDA), applying them to three different type of data: Plants, Ants and Environmental Variables.
+
+### PCA for Plants
+
+### PCA for Ants
+
+### NDMS for Plants
+
+### NMDS for Ants
+
+### LDA for Environmental Variables
+
+### LDA for Plants
+
+### LDA for Ants
+
+## Results
+
+## Discussion
+
+## Conclusions
+
+## Bibliography
