@@ -58,6 +58,7 @@ dim(ants)
 # Display all 23 species and their traits.
 print(ants, n = 23)
 ```
+
 ## PCA for ant species across field plots
 
 First, we use each plot ID as a row label. For example, A_1_1 names a field plot. We keep that name so we can identify its point on the graph. The 23 species columns contain the numbers we will analyse.
@@ -71,6 +72,7 @@ ant_community <- tibble::column_to_rownames(ant_species, var = "PLOT")
 # Check the number of plots and species.
 dim(ant_community)
 ```
+
 ### Standardise the ant species data
 
 We standardise each species column before running the PCA. This puts all 23 species on a common scale, so species whose trap counts vary more do not automatically have more influence on the graph.
@@ -95,7 +97,6 @@ pca_community <- prcomp(ant_standardised, center = TRUE, scale. = FALSE)
 # Show how much of the variation among plots each component explains.
 summary(pca_community)
 ```
-
 
 The first principal component (PC1) explained 23.8% of the variation in ant communities among the 21 field plots, and PC2 explained 15.9%. Together, these two axes show about 40% of the variation. PC3 explained a further 14.8%, so some differences among plots will be missed when we look only at the first two axes.
 
@@ -165,7 +166,6 @@ screeplot(pca_community, npcs = length(pca_community$sdev),
 
 PC2 and PC3 explained similar amounts of variation (15.9% and 14.8%). Together, the first three components explained 54.5% of the variation in ant communities across the plots.
 
-
 ### Which ant species contribute most to PC1 and PC2?
 
 We examine the loading of each ant species on the two axes used in our graph. The farther a loading is from zero, the more weight that species has on that axis.
@@ -178,7 +178,6 @@ round(pca_community$rotation[, c("PC1", "PC2")], 3)
 ```
 
 On PC1, Solenopsis fugax (0.317) and Lasius psammophilus (0.315) had the largest positive loadings, while Messor capitatus (−0.294) had the largest negative loading. On PC2, Messor ibericus, Tapinoma nigerrimum and Temnothorax species 1 shared the largest positive loading (0.425).
-
 
 ## PCA for ant traits
 
