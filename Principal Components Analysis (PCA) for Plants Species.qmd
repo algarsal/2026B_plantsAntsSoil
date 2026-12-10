@@ -165,7 +165,7 @@ df_burbujas$Component <- factor(
 
 # To convert Variable and Component to factors. In variable, it invests the order, so it can be better seen in the graph (the first value will appear on the top)
 
-df_burbujas$magnitud <- abs(df_burbujas$correlacion)
+df_burbujas$magnitud <- abs(df_burbujas$Correlation)
 
 # A new column, magnitud, is created, with the absolute value of the correlation. It is useful to know the strenght of the correlation, since positive or negative symbols do not interfere. It is the SIZE of the bubble, while correlation is the COLOR of the bubble.
 
