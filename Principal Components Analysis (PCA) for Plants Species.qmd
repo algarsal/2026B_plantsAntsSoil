@@ -114,7 +114,7 @@ pca_species$rotation[,3] # PC3
 
 ## Scree Plot
 
-A total of 21 Principal Components have been calculated, but not all of them are going to be used. To decide which Principal Components are actually relevant, a graph using "screeplot()" is made.
+A total of 21 Principal Components have been calculated, but not all of them are going to be used. To decide which Principal Components are actually relevant, a graph using "fviz_eig()" is made. This plot show us the amount of variance that belongs to each calculated principal component.
 
 ```{r fig-plant_species}
 #| fig-cap: Explained variance by Principal Components. 
@@ -123,7 +123,7 @@ A total of 21 Principal Components have been calculated, but not all of them are
 library(factoextra)
 fviz_eig(pca_species, addlabels = TRUE, barfill = "steelblue", barcolor = "black")
 
-
+# fviz_eigen--> Function to create a scree plot of multivariate analysis outputs, including PCA, CA, MCA and MFA.
 ```
 
 By looking at the scree plot, we can consider all principal components until the number nine are relevant. However, since we can only use two, the first two components are selected for the following analyses.
@@ -133,49 +133,61 @@ By looking at the scree plot, we can consider all principal components until the
 By this plot, we can evaluate the contribution of each principal component to the total data.
 
 ```{r}
-cor_mat <- sweep(pca_species$rotation, 2, pca_species$sdev, `*`)
 
-df_long <- as.data.frame(cor_mat)
+# Why multiplying the loadings of each variable and the standard deviation from each PC we obtain the correlation between each variable and each Principal Component. "cor_mat" is the correlation matrix.
+
+cor_mat <- sweep(pca_species$rotation, 2, pca_species$sdev, `*`)  
+
+df_long <- as.data.frame(cor_mat) 
+# to convert cor_mat to a data frame, so we can apply functions from tidyr.
+
 df_long$variable <- rownames(cor_mat)
+# A new column is created: "Variable" contains the names of the original variables (plant species)
 
 df_burbujas <- pivot_longer(
   df_long,
   cols = -variable,
-  names_to = "componente",
-  values_to = "correlacion"
+  names_to = "Component",
+  values_to = "Correlation"
 )
+
+# pivot_longer is a function that belongs to tydir. It reorganizes the data frame, by creating two columns: Component (PC1, PC2, PC3...) and Correlation (correlation between the PC and the variable). The new data frame is called "df_burbujas"
 
 # To maintain original order of variables and PC
 df_burbujas$variable <- factor(
   df_burbujas$variable,
-  levels = rev(rownames(cor_mat))
+  levels = rev(rownames(cor_mat)) # axis Y
 )
-df_burbujas$componente <- factor(
-  df_burbujas$componente,
-  levels = colnames(cor_mat)
+df_burbujas$Component <- factor(
+  df_burbujas$Component,
+  levels = colnames(cor_mat) # axis X
 )
+
+# To convert Variable and Component to factors. In variable, it invests the order, so it can be better seen in the graph (the first value will appear on the top)
+
 df_burbujas$magnitud <- abs(df_burbujas$correlacion)
 
-df_burbujas <- df_burbujas[df_burbujas$componente %in% levels(df_burbujas$componente)[1:5], ]
+# A new column, magnitud, is created, with the absolute value of the correlation. It is useful to know the strenght of the correlation, since positive or negative symbols do not interfere. It is the SIZE of the bubble, while correlation is the COLOR of the bubble.
+
+df_burbujas <- df_burbujas[df_burbujas$Component %in% levels(df_burbujas$Component)[1:5], ]
+
+# To use only the first 5 components
+
 ```
 
 ```{r}
 #| fig-height: 15
-ggplot(df_burbujas, aes(x = componente, y = variable)) +
+ggplot(df_burbujas, aes(x = Component, y = variable)) +
   geom_point(
-    aes(size = magnitud, color = correlacion),
-    alpha = 0.9
+    aes(size = magnitud, color = Correlation),
   ) +
-  # geom_text(
-  #   aes(label = sprintf("%.2f", correlacion)),
-  #   size = 2.8,
-  #   color = "black",
-  #   vjust = 2.1
-  # ) +
+  
+  # geom_point() is used to draw each point of the graph as a bubble
+  
   scale_size_continuous(
-    range = c(2, 13),
-    limits = c(0, 1),
-    name = "|Correlation|"
+    range = c(2, 13), # size fixed between 2 (for 0) and 13 (for 1)
+    limits = c(0, 1), # rangue fixed between 0 and 1 (for correlation)
+    name = "|Correlation|" 
   ) +
   scale_color_gradient2(
     low = "#c53030",
@@ -183,7 +195,7 @@ ggplot(df_burbujas, aes(x = componente, y = variable)) +
     high = "#2b6cb0",
     midpoint = 0,
     limits = c(-1, 1),
-    name = "Correlación (r)"
+    name = "Correlation (r)"
   ) +
   labs(
     title = "Correlation of each variable with each Principal Component",
