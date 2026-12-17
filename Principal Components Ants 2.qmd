@@ -15,9 +15,7 @@ editor: visual
 
 We use principal component analysis (PCA) to compare 21 field plots based on the ants found in them. For each of the 23 ant species, the data tell us how many traps in each plot recorded that species.
 
-PCA summarises the differences among plots. The first principal component (PC1) captures the largest pattern of variation in the ant communities. The second (PC2) captures the largest remaining pattern.
-
-On this graph, each point represents one field plot. Plots close together have similar ant communities in the patterns shown by PC1 and PC2. We colour the points by ecosite (Deep or Rocky) to see whether plots of the same type cluster together or overlap.
+PCA summarizes the differences among plots. The first principal component (PC1) captures the largest pattern of variation in the ant communities. The second (PC2) captures the largest remaining pattern.
 
 ## Principal component analysis of ant traits
 
@@ -137,6 +135,107 @@ legend("topright", legend = names(site_colours),
 
 The Deep plots clustered together, while the Rocky plots were more spread out. Several Rocky plots overlapped with the Deep plots, although two Rocky plots (B_1_0 and B_1_1) stood apart from the main group. The two ecosites therefore showed some overlap in ant community composition on the first two axes, which together explained 39.7% of the variation.
 
+Another similar biplot is made so we can see it more clearly:
+
+```{r}
+# Cargar librerías necesarias
+library(dplyr)
+library(ggplot2)
+library(ggrepel)
+library(patchwork)
+
+### Points data as df -----------
+pca_ants_df <- as.data.frame(pca_community$x)
+pca_ants_df$Plot <- ifelse(startsWith(rownames(pca_ants_df), "A"), "A", "B")
+
+ants_shapes <- c(A = 16, B = 17)
+ants_colors <- c(A = "#00AFBB", B = "#FC4E07")
+
+### Variables data -----
+loadings <- as.data.frame(pca_community$rotation[, 1:2])
+loadings$varnames <- rownames(loadings)
+
+arrow_scale <- 3
+loadings <- loadings %>%
+  mutate(PC1 = PC1 * arrow_scale,
+         PC2 = PC2 * arrow_scale)
+
+### Plot PCA -----
+p_pca <- ggplot() +
+  # Points layer
+  geom_point(data = pca_ants_df, 
+             aes(x = PC1, y = PC2, 
+                 color = Plot, 
+                 shape = Plot, 
+                 fill = Plot), 
+             size = 3, alpha = 0.8) +
+  
+  # Ellipses layer
+  stat_ellipse(data = pca_ants_df, 
+               aes(x = PC1, y = PC2, 
+                   group = Plot, fill = Plot), 
+               geom = "polygon", 
+               alpha = 0.2, color = NA) +
+  
+  # Arrows layer 
+  geom_segment(data = loadings,
+               aes(x = 0, y = 0, 
+                   xend = PC1, yend = PC2),
+               arrow = arrow(length = unit(0.3, "cm")),
+               color = "darkgrey", linewidth = 1) +
+  
+  # Labels for variables
+  geom_text_repel(data = loadings,
+                  aes(x = PC1, y = PC2, 
+                      label = varnames),
+                  color = "black",
+                  size = 4,
+                  segment.color = "grey50",
+                  segment.size = 0.5,
+                  box.padding = 0.3) +
+  
+  # Manual scales
+  scale_shape_manual(values = ants_shapes) +
+  scale_color_manual(values = ants_colors) +
+  scale_fill_manual(values = ants_colors) +
+  
+  # Labels and theme
+  labs(
+    x = "",
+    y = paste0("PC2 (",
+               round(summary(pca_community)$importance[2, 2] * 100, 1), 
+               "% variance)")) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(size = 16, face = "bold"),
+    legend.title = element_text(face = "bold"),
+    legend.position = "top")
+
+### Density plot PC1 ----
+p_density <- ggplot(pca_ants_df, 
+                    aes(x = PC1, color = Plot, fill = Plot)) +
+  geom_density(alpha = 0.5) +
+  scale_fill_manual(values = ants_colors) +
+  scale_color_manual(values = ants_colors) +
+  theme_minimal() +
+  theme(legend.position = "none",
+        axis.title.y = element_blank(),
+        axis.text.y = element_blank(),
+        axis.ticks.y = element_blank(),
+        plot.margin = margin(t = -10)) +
+  labs(
+    x = paste0("PC1 (", round(summary(pca_community)$importance[2, 1] * 100, 1), "% variance)"),
+    y = NULL)
+
+### Combined plot -----
+p_combined <- p_pca / p_density + plot_layout(heights = c(9, 3))
+p_combined
+```
+
+On this graph, each point represents one field plot. Plots close together have similar ant communities in the patterns shown by PC1 and PC2. We colour the points by ecosite (Deep or Rocky) to see whether plots of the same type cluster together or overlap.
+
+We can see an important overlapping between the two types of plots according to the ants communities, meaning that similar communities are found within the both Deep and Rocky habitats, according to the PCA.
+
 ### Check the variation captured by the PCA
 
 We check how much the plots differ along each principal component. Then we add up the variation across all components.
@@ -155,16 +254,20 @@ sum(pca_community$sdev^2)
 
 We use a scree plot to see how much variation each principal component explains and how quickly that amount decreases across components.
 
-```{r}
-#| label: fig-ant-community-scree
-#| fig-cap: "Variation explained by each principal component for ant communities."
+```{r fig-ant_species}
+#| fig-cap: Explained variance by Principal Components. 
 
-# Show all components in order, starting with PC1.
-screeplot(pca_community, npcs = length(pca_community$sdev),
-          type = "lines", main = "Scree plot for ant communities")
+# Scree plot: variance explained
+library(factoextra)
+library(ggplot2)
+fviz_eig(pca_community, addlabels = TRUE, barfill = "steelblue", barcolor = "black")
+
+# fviz_eigen--> Function to create a scree plot of multivariate analysis outputs, including PCA, CA, MCA and MFA.
 ```
 
 PC2 and PC3 explained similar amounts of variation (15.9% and 14.8%). Together, the first three components explained 54.5% of the variation in ant communities across the plots.
+
+That explains why we get so much overlapping on the biplot for ant species: the first two components only represent 39,7 % of the total variance, which is a larger value than for the plant species PCA, but not good enough to separate the two ecosites.
 
 ### Which ant species contribute most to PC1 and PC2?
 
@@ -212,17 +315,17 @@ summary(pca_traits)
 
 ### Scree plot for ant traits
 
-PC1 explained 75.3% of the variation in body measurements among the ant species, and PC2 explained another 24.2%. Together, they captured 99.5%, leaving only 0.5% for PC3. We use a scree plot to see how much variation each component captures and whether a graph using PC1 and PC2 will show most of the differences in body measurements among species.
+PC1 explains 75.3% of the variation in body measurements among the ant species, and PC2 explained another 24.2%. Together, they captured 99.5%, leaving only 0.5% for PC3. We use a scree plot to see how much variation each component captures and whether a graph using PC1 and PC2 will show most of the differences in body measurements among species.
 
-```{r}
-#| label: fig-ant-trait-scree
-#| fig-cap: "Variation in ant body measurements explained by each component."
+```{r fig-ant traits}
+#| fig-cap: Explained variance by Principal Components. 
 
-# Add up the variance across all three components.
-sum(pca_traits$sdev^2)
+# Scree plot: variance explained
+library(factoextra)
+library(ggplot2)
+fviz_eig(pca_traits, addlabels = TRUE, barfill = "steelblue", barcolor = "black")
 
-# Draw one point for each component.
-screeplot(pca_traits, type = "lines", main = "Scree plot for ant traits")
+# fviz_eigen--> Function to create a scree plot of multivariate analysis outputs, including PCA, CA, MCA and MFA.
 ```
 
 ### Which body measurements contribute most to PC1 and PC2?
@@ -268,4 +371,4 @@ ggplot(trait_points, aes(x = PC1, y = PC2, colour = Diet, shape = Behaviour)) +
   theme_classic()
 ```
 
-The two seed-eating species, Messor capitatus and Messor ibericus, had similar body measurements and were both dominant. Sugar-feeding and generalist species overlapped, as did dominant and subordinate species. Overall, the graph showed no clear separation of species by diet or behavior.
+The two seed-eating species, *Messor capitatus* and *Messor ibericus*, had similar body measurements and were both dominant. Sugar-feeding and generalist species overlapped, as did dominant and subordinate species. Overall, the graph showed no clear separation of species by diet or behavior.
