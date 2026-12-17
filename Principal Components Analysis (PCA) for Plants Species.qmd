@@ -130,7 +130,7 @@ By looking at the scree plot, we can consider all principal components until the
 
 ## Contribution of each Principal Component
 
-By this plot, we can evaluate the contribution of each principal component to the total data.
+By this plot, which is a "bubble plot", we can evaluate the contribution of each principal component to the total data.
 
 ```{r}
 
@@ -210,17 +210,19 @@ ggplot(df_burbujas, aes(x = Component, y = variable)) +
   )
 ```
 
-## 
+By looking at the bubble plot, we can observe that all principal components have a similar contribution to the total variance, but none of them has a significant one (all bubbles have a small, similar size). This is what we have already seen at the scree plot: PC1 only represent 11% of the total variance and PC2, only a 8.8%. Therefore, Principal Components analysis is not a correct approach for analyzing the plant distribution along the different plots in this research project, since with the two first principal components, we are only taking into account 20.9% of the total variance.
 
 ## Biplot for Plant Species
 
 ```{r fig-biplot}
-#| fig-cap: PCA Biplot. Samples colored by species. With variable loadings (arrows). For the first principal component (PC1) a density plot helps to see the species separation. 
+#| fig-cap: PCA Biplot. Samples colored by plots. With variable loadings (arrows). For the first principal component (PC1) a density plot helps to see the species separation into the two different plots evaluated (A and B)
 #| fig-height: 12
 
 ### Points data as df -----------
-pca_species_df <- as.data.frame(pca_species$x)
-pca_species_df$Plot <- c(rep('A',10),rep('B',11))
+pca_species_df <- as.data.frame(pca_species$x) # x contains the coordenates
+pca_species_df$Plot <- c(rep('A',10),rep('B',11)) 
+
+# a new variable, "Plot", assigning "A" for the first 10 observations and "B" for the last 11 observations (according to the original data)
 
 species_shapes <- c(A = 16, B = 17)
 species_colors <- c(A = "#00AFBB", B = "#FC4E07")
@@ -230,6 +232,7 @@ loadings <- as.data.frame(
   pca_species$rotation[, 1:2])
 loadings$varnames <- rownames(loadings)
 
+# to obtain the loading from the first two components. They are saved into "varnames"
 
 arrow_scale <- 3
 loadings <- loadings %>%
@@ -324,7 +327,9 @@ p_combined <- p_pca / p_density + plot_layout(heights = c(9, 3))
 p_combined
 ```
 
-### 
+Each point represent a plot, among the 21 plots analyzed. The nearer is a plot to another, the more similar are plants communities living on them. The arrows represent the plant species, but they are not clearly seen since we have a lot of variables (132 plant species).
+
+Although we can see a separation between the two types of plots, it is not clear enough, and there is an important overlapping.
 
 # PCA for Plant Traits
 
@@ -397,9 +402,11 @@ fviz_eig(pca_traits, addlabels = TRUE, barfill = "steelblue", barcolor = "black"
 
 ```
 
-By looking at the screeplot, we can assume that the only significantly relevant PC are the first two ones.
+By looking at the scree plot, we can assume that the only significantly relevant PC are the first two ones, representing 69.1 % of the total variance. That means that PCA is a good analyse for sorting plants according to their traits.
 
 ## Contribution of each Principal Component
+
+We make a bubble plot.
 
 ```{r}
 cor_mat <- sweep(pca_traits$rotation, 2, pca_traits$sdev, `*`)
@@ -466,6 +473,8 @@ ggplot(df_burbujas, aes(x = componente, y = variable)) +
   )
 ```
 
+It is clearly evident that the large clusters are concentrated on PC1 and PC2, supporting the view that components 3, 4 and 5 provide secondary information.
+
 ## Variable contributions to Principal Component
 
 ```{r fig-var}
@@ -478,6 +487,12 @@ fviz_pca_var(pca_traits,
   repel = TRUE)
 
 ```
+
+We see a high contribution of the variable "SM" (seed mass) to distinguish between several plant species, while "Height" is the variable with less contribution.
+
+Horizontal axis: While SLA has a positive correlation; LA, SM, LMDC and Height have a negative correlation. That means that we have two groups of plant species: those with high SLA (thin sheets) and those with low LA, SM and LMDC (heavy seeds and large sheets).
+
+Vertical axis: We see a difference between plants with low LMDC (small, dense plants) and plants with a large height (high, less dense plants).
 
 ## Biplot for Plant Traits
 
@@ -568,3 +583,23 @@ p_density_traits <- ggplot(pca_traits_df, aes(x = PC1, color = Group, fill = Gro
 p_combined_traits <- p_pca_traits / p_density_traits + plot_layout(heights = c(9, 3))
 p_combined_traits
 ```
+
+By looking at the biplot, we can observe the same pattern of arrow that was observed in the variable contribution graph.
+
+Species situated on the right (represented by blue color) have a positive correlation with SLA. They are species with thin sheets leaves, such as *Eryngium campestre*.
+
+Species situated on the left (and in the bottom), represented by orange color, have a negative correlation with Height, LA, SM and LMDC. They are plants with dense tissues, heavy seeds, typical from rocky areas, since they are more competent, like *Convolvulus cantabrica*.
+
+There are some species situated on the right and in the bottom (blue), which corresponds to species with high SLA and low LDMC: plant species with thin but also dense leaves.
+
+## Results
+
+### Plant Species
+
+Variance is reduced with this type of analyses, as we can see in the scree plot, where 9 principal components are calculated, but none of them have an important contribution. In spite of that, we can observe a clearly different between the two plots (Deep and Rocky), in terms of plant species distribution: each plot has an specific plant cover. This result corresponds to those found by Mugnai et al., 2021. However, we can see on the biplot that a significant overlapping between the two types of plots, meaning that PCA is not as good as NMDS (the type of analysis used in the original article) for sorting the types of plots).
+
+### Plant Traits
+
+The PCA analyses for this data, unlike for Plant Species, is relevant, since the two first Principal Components include the 69.1% of the variance.
+
+We can see two differentiated groups of plants: high plants with thin leaves, typical from fertile and deep soils (Deep plots) and shorts plants with large, dense leaves, typical from hostile and rocky soils (Rocky plots).
