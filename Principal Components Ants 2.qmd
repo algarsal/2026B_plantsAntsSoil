@@ -317,7 +317,8 @@ summary(pca_traits)
 
 PC1 explains 75.3% of the variation in body measurements among the ant species, and PC2 explained another 24.2%. Together, they captured 99.5%, leaving only 0.5% for PC3. We use a scree plot to see how much variation each component captures and whether a graph using PC1 and PC2 will show most of the differences in body measurements among species.
 
-```{r fig-ant traits}
+```{r}
+
 #| fig-cap: Explained variance by Principal Components. 
 
 # Scree plot: variance explained
@@ -339,11 +340,26 @@ The first two components together explain 99.5% of the variation in ant body mea
 round(pca_traits$rotation[, c("PC1", "PC2")], 3)
 ```
 
-Weber’s length and head length had the most weight on PC1, so larger-bodied species tend to appear farther left. Relative leg length had the most weight on PC2, so species with relatively longer legs tend to appear lower.
+Weber’s length and head length had the most weight on PC1, so larger-bodied species tend to appear farther left. Relative leg length had the most weight on PC2, so species with relatively longer legs tend to appear lower. This can be seen on the the following graph for representing variable contributions:
+
+```{r}
+#| fig-cap: Variable contributions to Principal Components. 
+
+fviz_pca_var(pca_traits,
+             col.var = "contrib", 
+             gradient.cols = c(
+               "#00AFBB", "#E7B800", "#FC4E07"),
+             repel = TRUE)
+
+```
 
 ### Plot the ant species by diet and behaviour
 
-Each point represents one ant species. Its position comes from its three body measurements. We use colour to show diet and shape to show behaviour. This lets us see whether species with similar bodies also share a diet or behaviour.
+Each point represents one ant species. Its position comes from its three body measurements. The longer species (with higher WL and HL) are on the left, while the smaller ones are on the right, since the correlation of these two variables with the PC1 is negative.
+
+In the same way, species with longer legs (RLL) are in the bottom of the graph, and those with shorter legs are on the top, since the correlation of RLL with PC2 is negative.
+
+We use colour to show diet and shape to show behaviour. This lets us see whether species with similar bodies also share a diet or behaviour.
 
 ```{r}
 #| label: fig-ant-traits
@@ -371,4 +387,6 @@ ggplot(trait_points, aes(x = PC1, y = PC2, colour = Diet, shape = Behaviour)) +
   theme_classic()
 ```
 
-The two seed-eating species, *Messor capitatus* and *Messor ibericus*, had similar body measurements and were both dominant. Sugar-feeding and generalist species overlapped, as did dominant and subordinate species. Overall, the graph showed no clear separation of species by diet or behavior.
+We can see that most part of the ant species are small (HL and WL), and they have short legs (RLL), since most of the points appear on the top right. A few species have really long legs (two points).
+
+The two seed-eating species, *Messor capitatus* and *Messor ibericus*, had similar body measurements (medium - large size, medium legs) and were both dominant. Sugar-feeding and generalist species overlapped, as did dominant and subordinate species. Overall, the graph showed no clear separation of species by diet or behavior.
