@@ -362,22 +362,18 @@ In the same way, species with longer legs (RLL) are in the bottom of the graph, 
 We use colour to show diet and shape to show behaviour. This lets us see whether species with similar bodies also share a diet or behaviour.
 
 ```{r}
-#| label: fig-ant-traits
-#| fig-cap: "Body measurements of 23 ant species, with colour showing diet and shape showing behaviour."
+#| label: fig-ant-traits-diet
+#| fig-cap: "Body measurements of 23 ant species, grouped by diet"
 
-# Load the package that draws the graph and its legends.
 library(ggplot2)
 
-# Get the position of each species on the PCA graph.
 trait_points <- as.data.frame(pca_traits$x)
-
-# Match each species name to its diet and behaviour in the traits table.
 trait_points$Diet <- ant_traits[rownames(trait_points), "Diet type"]
 trait_points$Behaviour <- ant_traits[rownames(trait_points), "Behaviour"]
 
-# Draw one point per species, using colour for diet and shape for behaviour.
-ggplot(trait_points, aes(x = PC1, y = PC2, colour = Diet, shape = Behaviour)) +
-  geom_point(size = 3) +
+ggplot(trait_points, aes(x = PC1, y = PC2)) +
+  geom_point(aes(colour = Diet, shape = Behaviour), size = 3) +
+  stat_ellipse(aes(group = Diet, linetype = Diet), colour = "black") +
   scale_colour_manual(values = c("Sugar diet" = "royalblue",
                                  "Seed diet" = "darkorange3",
                                  "Generalist diet" = "forestgreen")) +
@@ -390,3 +386,27 @@ ggplot(trait_points, aes(x = PC1, y = PC2, colour = Diet, shape = Behaviour)) +
 We can see that most part of the ant species are small (HL and WL), and they have short legs (RLL), since most of the points appear on the top right. A few species have really long legs (two points).
 
 The two seed-eating species, *Messor capitatus* and *Messor ibericus*, had similar body measurements (medium - large size, medium legs) and were both dominant. Sugar-feeding and generalist species overlapped, as did dominant and subordinate species. Overall, the graph showed no clear separation of species by diet or behavior.
+
+```{r}
+#| label: fig-ant-traits-behaviour
+#| fig-cap: "Body measurements of 23 ant species, grouped by behaviour."
+
+library(ggplot2)
+
+trait_points <- as.data.frame(pca_traits$x)
+trait_points$Diet <- ant_traits[rownames(trait_points), "Diet type"]
+trait_points$Behaviour <- ant_traits[rownames(trait_points), "Behaviour"]
+
+ggplot(trait_points, aes(x = PC1, y = PC2)) +
+  geom_point(aes(colour = Diet, shape = Behaviour), size = 3) +
+  stat_ellipse(aes(group = Behaviour, linetype = Behaviour), colour = "black") +
+  scale_colour_manual(values = c("Sugar diet" = "royalblue",
+                                 "Seed diet" = "darkorange3",
+                                 "Generalist diet" = "forestgreen")) +
+  scale_shape_manual(values = c("Dominant" = 16, "Subordinate" = 17)) +
+  labs(x = "PC1 (75.3%)", y = "PC2 (24.2%)") +
+  coord_equal() +
+  theme_classic()
+```
+
+By looking at the two graphs created, the first one grouped by Diet and the second one grouped by Behaviour, we can claim that both Diet and Behaviour are not useful for clasifing ant species according with their size, since both ellipses overlap, and they both group almost all species.
